@@ -45,8 +45,13 @@
   #map{ width:100%; height:300px; background:#0a1420; }
   .radar-bar{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid #27384f; }
   .radar-bar button{ width:auto; margin:0; padding:8px 12px; border-radius:10px; font-size:.85rem; flex:0 0 auto; }
-  .radar-time{ font-size:.8rem; color:var(--text); flex:1; }
+  #timeline{ flex:1; -webkit-appearance:none; appearance:none; height:4px; border-radius:4px; background:#2c4866; outline:none; padding:0; margin:0; }
+  #timeline::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--accent); cursor:pointer; }
+  #timeline::-moz-range-thumb{ width:16px; height:16px; border:none; border-radius:50%; background:var(--accent); cursor:pointer; }
+  .radar-time{ font-size:.78rem; color:var(--text); flex:0 0 auto; text-align:right; min-width:92px; }
   .radar-time b{ color:var(--accent); }
+  .badge{ font-size:.62rem; padding:2px 6px; border-radius:6px; background:#1d5c40; color:#9af5c6; }
+  .badge.future{ background:#5a4410; color:#ffd98a; }
   .leaflet-container{ background:#0a1420; font-family:inherit; }
   .legend{ display:flex; align-items:center; gap:4px; padding:0 12px 10px; font-size:.68rem; color:var(--muted); }
   .legend i{ width:22px; height:9px; border-radius:2px; display:inline-block; }
@@ -134,7 +139,8 @@
     <div id="map"></div>
     <div class="radar-bar">
       <button id="playBtn" class="ghost">⏸</button>
-      <div class="radar-time">Radar: <b id="frameTime">--</b></div>
+      <input type="range" id="timeline" min="0" max="0" value="0" step="1">
+      <div class="radar-time"><span id="frameBadge" class="badge">agora</span> <b id="frameTime">--</b></div>
     </div>
     <div class="legend">
       <span>Fraca</span>
@@ -257,22 +263,27 @@ async function loadRadar(){
     radarFrames=[...past, ...now];
     radarLayers.forEach(l=>{ if(map.hasLayer(l)) map.removeLayer(l); });
     radarLayers=radarFrames.map(f=>{
-      const url=`${radarHost}${f.path}/256/{z}/{x}/{y}/4/1_1.png`;
+      const url=`${radarHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`;
       return L.tileLayer(url,{opacity:0, maxNativeZoom:7, maxZoom:12, zIndex:5});
     });
     radarLayers.forEach(l=>l.addTo(map));
+    $('timeline').max=Math.max(0, radarLayers.length-1);
     radarIdx=past.length>0 ? past.length-1 : 0;
     showFrame(radarIdx);
     startAnim();
   }catch(e){ $('frameTime').textContent='indisponível'; }
 }
 function showFrame(i){
-  radarLayers.forEach((l,k)=>l.setOpacity(k===i?0.65:0));
+  radarLayers.forEach((l,k)=>l.setOpacity(k===i?0.7:0));
+  $('timeline').value=i;
   const f=radarFrames[i]; if(!f) return;
   const d=new Date(f.time*1000);
   const hh=d.getHours().toString().padStart(2,'0'), mm=d.getMinutes().toString().padStart(2,'0');
-  const isFuture=(f.time*1000)>Date.now();
-  $('frameTime').textContent=`${hh}:${mm}`+(isFuture?' (previsão)':'');
+  const isFuture=(f.time*1000)>Date.now()+60000;
+  const badge=$('frameBadge');
+  badge.textContent=isFuture?'previsão':'agora';
+  badge.className='badge'+(isFuture?' future':'');
+  $('frameTime').textContent=`${hh}:${mm}`;
 }
 function startAnim(){
   stopAnim(); playing=true; $('playBtn').textContent='⏸';
@@ -427,7 +438,7 @@ function playBeep(){
   try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
   if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
 }
-const VOICE_MSG='Alerta de chuva nas próximas horas. Mantenha atenção.';
+const VOICE_MSG='Alerta de tempestade. Mantenha em alerta nas próximas horas.';
 function speak(text){
   try{
     if(!('speechSynthesis' in window)) return;
@@ -479,6 +490,7 @@ $('locBtn').onclick=()=>{ try{ if('Notification' in window && Notification.permi
 $('refreshBtn').onclick=()=>{ if(coords){ loadWeather(); loadRadar(); } };
 $('changeBtn').onclick=()=>{ stopAnim(); show('start'); };
 $('playBtn').onclick=()=>{ if(playing){ stopAnim(); playing=false; $('playBtn').textContent='▶'; } else { startAnim(); } };
+$('timeline').addEventListener('input',e=>{ stopAnim(); playing=false; $('playBtn').textContent='▶'; radarIdx=parseInt(e.target.value,10)||0; showFrame(radarIdx); });
 $('alarmBtn').onclick=()=>{ if(alarmFiring){ stopFiring(); } else if(!alarmArmed){ armAlarm(); } };
 
 /* ---------- Teste do alarme ---------- */
