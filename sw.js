@@ -1,5 +1,5 @@
 // Service Worker do Alerta de Chuva
-const CACHE = 'alerta-chuva-v7';
+const CACHE = 'alerta-chuva-v8';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
                 './alarme.wav?v=5', './lib/leaflet.js', './lib/leaflet.css'];
 
