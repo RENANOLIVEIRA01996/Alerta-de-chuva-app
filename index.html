@@ -179,7 +179,7 @@
   <div class="foot">
     Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
     Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 · voz de IA + radar</span>
+    <span style="opacity:.6">versão 21/12 (v2) · voz de IA + radar</span>
   </div>
 </main>
 
@@ -451,7 +451,7 @@ function unlockVoice(){
   try{ const a=getVoice(); a.muted=true; a.play().then(()=>{ a.pause(); a.currentTime=0; a.muted=false; }).catch(()=>{ a.muted=false; }); }catch(e){}
 }
 function speak(){
-  try{ const a=getVoice(); a.muted=false; a.volume=1; a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
+  try{ const a=getVoice(); a.muted=false; a.volume=1; a.pause(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
 }
 
 function fireAlarm(label){
@@ -505,7 +505,7 @@ $('testBtn').onclick=()=>{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended') audioCtx.resume();
   }catch(e){}
-  unlockVoice(); speak();           // voz PRIMEIRO, dentro do toque
+  speak();                          // voz direto no toque (já desbloqueia o áudio)
   let n=0;
   setTimeout(()=>playBeep(), 4000); // apito depois da voz terminar
   const t=setInterval(()=>{ n++; if(n>=3){ clearInterval(t); return; } playBeep(); },1500);
