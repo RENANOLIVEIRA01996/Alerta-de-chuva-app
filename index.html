@@ -222,7 +222,7 @@
   <div class="foot">
     Radar <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Previsão <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
     Alertas <a href="https://alertas2.inmet.gov.br" target="_blank" rel="noopener">INMET</a> · Raios NOAA GOES GLM · Satélite NASA GIBS · Mapa © OpenStreetMap<br>
-    <span style="opacity:.6">versão 21/12 (v8) · profissional</span>
+    <span style="opacity:.6">versão 21/12 (v9) · profissional</span>
   </div>
 </main>
 
@@ -521,10 +521,10 @@ function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); const p=s+'='.repeat(
 function comPrazo(p,ms){ return Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais')),ms))]); }
 async function entregarSub(sub,pub){
   const corpo=JSON.stringify({sub:sub.toJSON(),chave:pub});
-  // 1) tentativa normal, lê a resposta
-  try{ const r=await comPrazo(fetch('https://ntfy.sh/'+SUBS_TOPIC,{method:'POST',headers:{'Content-Type':'text/plain'},body:corpo}),9000); if(r.ok) return true; }catch(e){}
-  // 2) fallback fire-and-forget: contorna bloqueio de CORS na leitura; a mensagem ainda chega ao ntfy
-  try{ await comPrazo(fetch('https://ntfy.sh/'+SUBS_TOPIC,{method:'POST',mode:'no-cors',body:corpo}),9000); return true; }catch(e){}
+  // envio verificável: só considera entregue se o servidor confirmar (resposta ok)
+  for(let i=0;i<2;i++){
+    try{ const r=await comPrazo(fetch('https://ntfy.sh/'+SUBS_TOPIC,{method:'POST',headers:{'Content-Type':'text/plain'},body:corpo}),9000); if(r.ok) return true; }catch(e){}
+  }
   return false;
 }
 async function ativarPush(silencioso){
@@ -551,7 +551,7 @@ async function ativarPush(silencioso){
     $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost');
     const ok=await entregarSub(sub,pub);
     if(ok){ localStorage.removeItem('ac_push_pend'); if(!silencioso){ d.textContent='✅ Ativado neste celular. O vigia confere a cada 15 min. Desligue a economia de bateria do Chrome para o app não atrasar os avisos.'; d.classList.add('ok-txt'); } }
-    else{ localStorage.setItem('ac_push_pend','1'); if(!silencioso){ d.textContent='Liguei no celular, mas não consegui falar com o servidor do vigia agora. Vou tentar sozinho quando o app abrir com internet.'; } }
+    else{ localStorage.setItem('ac_push_pend','1'); if(!silencioso){ d.textContent='Sua rede está bloqueando o aviso aqui pelo navegador. Caminho garantido: instale o app ntfy e inscreva no tópico chuva-morungaba-3ae2d10e28 — o mesmo vigia avisa por lá.'; } }
   }catch(e){ if(!silencioso) d.textContent='Não consegui ativar ('+(e.message||e)+'). Toque em Ativar de novo.'; }
 }
 async function entregaPendente(){
