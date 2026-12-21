@@ -179,7 +179,7 @@
   <div class="foot">
     Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
     Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 (v3) · voz embutida + radar</span>
+    <span style="opacity:.6">versão 21/12 (v4) · voz embutida + radar</span>
   </div>
 </main>
 
@@ -443,8 +443,20 @@ function playBeep(){
 }
 // Voz de IA gravada como arquivo de áudio (não depende do leitor de voz do celular)
 let voiceAudio=null;
+function b64ToBlob(b64, type){
+  const bin=atob(b64), len=bin.length, arr=new Uint8Array(len);
+  for(let i=0;i<len;i++) arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type});
+}
 function getVoice(){
-  if(!voiceAudio){ voiceAudio=new Audio(window.VOICE_DATA||'alerta.mp3'); voiceAudio.preload='auto'; voiceAudio.volume=1; }
+  if(!voiceAudio){
+    let src=window.VOICE_DATA||'alerta.mp3';
+    // converte o data URI em blob (mesmo caminho do bip, que funciona no Android)
+    if(src.indexOf('data:')===0){
+      try{ src=URL.createObjectURL(b64ToBlob(src.split(',')[1],'audio/mpeg')); }catch(e){ src='alerta.mp3'; }
+    }
+    voiceAudio=new Audio(src); voiceAudio.preload='auto'; voiceAudio.volume=1;
+  }
   return voiceAudio;
 }
 function unlockVoice(){
