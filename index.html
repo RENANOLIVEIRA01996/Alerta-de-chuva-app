@@ -179,7 +179,7 @@
   <div class="foot">
     Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
     Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 · radar com linha do tempo</span>
+    <span style="opacity:.6">versão 21/12 · voz de IA + radar</span>
   </div>
 </main>
 
@@ -440,33 +440,18 @@ function playBeep(){
   try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
   if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
 }
-const VOICE_MSG='Alerta de tempestade. Mantenha em alerta nas próximas horas.';
-let ptVoice=null;
-function loadVoices(){
-  try{
-    const vs=window.speechSynthesis.getVoices();
-    ptVoice=vs.find(v=>/pt[-_]?BR/i.test(v.lang)) || vs.find(v=>/^pt/i.test(v.lang)) || null;
-  }catch(e){}
+// Voz de IA gravada como arquivo de áudio (não depende do leitor de voz do celular)
+let voiceAudio=null;
+function getVoice(){
+  if(!voiceAudio){ voiceAudio=new Audio('alerta.mp3'); voiceAudio.preload='auto'; voiceAudio.volume=1; }
+  return voiceAudio;
 }
-if('speechSynthesis' in window){ loadVoices(); window.speechSynthesis.onvoiceschanged=loadVoices; }
 function unlockVoice(){
-  // Precisa ser chamado dentro de um toque para o Android liberar a voz
-  try{
-    if(!('speechSynthesis' in window)) return;
-    window.speechSynthesis.resume();
-    const u=new SpeechSynthesisUtterance(' '); u.volume=0; window.speechSynthesis.speak(u);
-    loadVoices();
-  }catch(e){}
+  // tocado mudo dentro de um toque para liberar o áudio depois (mesmo com alarme automático)
+  try{ const a=getVoice(); a.muted=true; a.play().then(()=>{ a.pause(); a.currentTime=0; a.muted=false; }).catch(()=>{ a.muted=false; }); }catch(e){}
 }
-function speak(text){
-  try{
-    if(!('speechSynthesis' in window)) return;
-    window.speechSynthesis.resume();
-    const u=new SpeechSynthesisUtterance(text||VOICE_MSG);
-    u.lang='pt-BR'; u.rate=0.98; u.pitch=1; u.volume=1;
-    if(ptVoice) u.voice=ptVoice;
-    window.speechSynthesis.speak(u);
-  }catch(e){}
+function speak(){
+  try{ const a=getVoice(); a.muted=false; a.volume=1; a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
 }
 
 function fireAlarm(label){
@@ -479,9 +464,9 @@ function fireAlarm(label){
   $('alarmBtn').classList.add('danger');
   // voz primeiro, depois apito repetido
   speak();
-  setTimeout(()=>playBeep(), 2000);
+  setTimeout(()=>playBeep(), 4000);
   beepTimer=setInterval(playBeep, 2000);
-  voiceTimer=setInterval(()=>speak(), 14000);
+  voiceTimer=setInterval(()=>speak(), 15000);
   notify('⚠️ Chuva chegando', label);
 }
 function stopFiring(){
@@ -489,7 +474,7 @@ function stopFiring(){
   alarmFiring=false;
   if(beepTimer){ clearInterval(beepTimer); beepTimer=null; }
   if(voiceTimer){ clearInterval(voiceTimer); voiceTimer=null; }
-  try{ window.speechSynthesis.cancel(); }catch(e){}
+  try{ if(voiceAudio){ voiceAudio.pause(); voiceAudio.currentTime=0; } }catch(e){}
   $('alarmCard').classList.remove('alarm-firing');
   $('alarmBtn').classList.remove('danger');
   $('alarmBtn').textContent=alarmArmed?'Ativado':'Ativar';
@@ -520,9 +505,9 @@ $('testBtn').onclick=()=>{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended') audioCtx.resume();
   }catch(e){}
-  unlockVoice(); speak();          // voz PRIMEIRO, dentro do toque
+  unlockVoice(); speak();           // voz PRIMEIRO, dentro do toque
   let n=0;
-  setTimeout(()=>playBeep(), 1800); // apito depois da voz, para não cortar
+  setTimeout(()=>playBeep(), 4000); // apito depois da voz terminar
   const t=setInterval(()=>{ n++; if(n>=3){ clearInterval(t); return; } playBeep(); },1500);
   const card=$('alarmCard'); card.classList.add('alarm-firing');
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
