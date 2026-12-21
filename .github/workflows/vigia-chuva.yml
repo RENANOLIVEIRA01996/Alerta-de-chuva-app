@@ -1,0 +1,24 @@
+name: Vigia de Chuva
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # a cada 15 minutos
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: 'Enviar notificacao de teste? (sim)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checar chuva e avisar
+        env:
+          FORCE: ${{ github.event.inputs.teste }}
+        run: python3 vigia/check_rain.py
