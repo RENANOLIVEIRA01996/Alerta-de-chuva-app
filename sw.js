@@ -1,6 +1,6 @@
 // Service Worker do Alerta de Chuva
-const CACHE = 'alerta-chuva-v4';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './alerta.mp3'];
+const CACHE = 'alerta-chuva-v5';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './alerta.mp3', './voz.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

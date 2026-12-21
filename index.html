@@ -179,11 +179,12 @@
   <div class="foot">
     Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
     Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 (v2) · voz de IA + radar</span>
+    <span style="opacity:.6">versão 21/12 (v3) · voz embutida + radar</span>
   </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="voz.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let coords=null, placeLabel='', map=null, userMarker=null, radiusCircle=null;
@@ -443,7 +444,7 @@ function playBeep(){
 // Voz de IA gravada como arquivo de áudio (não depende do leitor de voz do celular)
 let voiceAudio=null;
 function getVoice(){
-  if(!voiceAudio){ voiceAudio=new Audio('alerta.mp3'); voiceAudio.preload='auto'; voiceAudio.volume=1; }
+  if(!voiceAudio){ voiceAudio=new Audio(window.VOICE_DATA||'alerta.mp3'); voiceAudio.preload='auto'; voiceAudio.volume=1; }
   return voiceAudio;
 }
 function unlockVoice(){
