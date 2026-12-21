@@ -1,5 +1,5 @@
 // Service Worker do Alerta de Chuva
-const CACHE = 'alerta-chuva-v2';
+const CACHE = 'alerta-chuva-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,11 +14,17 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // Só cacheia os arquivos do próprio app; dados de clima/radar sempre vão à rede.
-  if (ASSETS.some(a => url.pathname.endsWith(a.replace('./','/')) || url.pathname.endsWith('/'))) {
-    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
-  }
+  if (url.origin !== self.location.origin) return; // clima/radar/mapa sempre vão à rede
+  // Rede primeiro: sempre pega a versão nova; se estiver offline, usa a cópia guardada.
+  e.respondWith(
+    fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
+      return res;
+    }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
+  );
 });
 
 // Recebe o push do servidor (quando o app estiver fechado) e mostra a notificação
