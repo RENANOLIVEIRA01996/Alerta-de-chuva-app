@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alerta de Chuva</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0d1b2a;
+    --bg2: #1b263b;
+    --card: #1b2a3f;
+    --accent: #4cc9f0;
+    --rain: #ffd166;
+    --rain-strong: #ff6b6b;
+    --text: #e8eef5;
+    --muted: #8da2b8;
+    --ok: #52d987;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #244060 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 48px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
+  .sub { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+  header { margin-bottom: 18px; }
+
+  .alert {
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-weight: 600;
+    line-height: 1.35;
+    transition: all .3s;
+  }
+  .alert .emoji { font-size: 2.4rem; line-height: 1; }
+  .alert.dry  { background: linear-gradient(135deg,#143b2a,#0f2f22); border: 1px solid #1d5c40; }
+  .alert.soon { background: linear-gradient(135deg,#4a3c10,#3a2f0c); border: 1px solid #8a6d1c; }
+  .alert.now  { background: linear-gradient(135deg,#4a1515,#360f0f); border: 1px solid #8a2b2b; }
+  .alert small { display:block; font-weight: 400; color: var(--muted); margin-top: 4px; font-size: .8rem; }
+
+  .now-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid #27384f;
+  }
+  .temp { font-size: 3rem; font-weight: 700; line-height: 1; }
+  .now-right { text-align: right; }
+  .now-right .cond { font-size: .95rem; }
+  .now-right .loc { color: var(--muted); font-size: .8rem; margin-top: 4px; max-width: 170px; }
+  .big-emoji { font-size: 3.2rem; line-height: 1; }
+
+  .section-title { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin: 18px 4px 10px; }
+
+  .hours {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+  }
+  .hour {
+    flex: 0 0 auto;
+    width: 66px;
+    background: var(--card);
+    border: 1px solid #27384f;
+    border-radius: 14px;
+    padding: 12px 6px;
+    text-align: center;
+  }
+  .hour.wet { border-color: var(--rain); background: #2a2a1c; }
+  .hour .h  { font-size: .72rem; color: var(--muted); }
+  .hour .e  { font-size: 1.5rem; margin: 6px 0; }
+  .hour .t  { font-size: .9rem; font-weight: 600; }
+  .hour .p  { font-size: .72rem; margin-top: 4px; }
+  .hour .p.on { color: var(--rain); font-weight: 600; }
+
+  .days { display: flex; flex-direction: column; gap: 8px; }
+  .day {
+    background: var(--card);
+    border: 1px solid #27384f;
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .day .dname { flex: 1; font-weight: 600; font-size: .9rem; text-transform: capitalize; }
+  .day .de { font-size: 1.4rem; }
+  .day .dp { width: 54px; text-align: right; font-size: .82rem; color: var(--rain); }
+  .day .dt { width: 78px; text-align: right; font-size: .85rem; }
+  .day .dt .mx { font-weight: 600; }
+  .day .dt .mn { color: var(--muted); }
+
+  button {
+    background: var(--accent);
+    color: #04121c;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 8px;
+  }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid #2c4866; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-row button { margin-top: 0; }
+
+  .state { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .state .emoji { font-size: 3rem; display: block; margin-bottom: 12px; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid #2c4866; border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .foot { text-align: center; color: var(--muted); font-size: .72rem; margin-top: 24px; line-height: 1.5; }
+  .updated { text-align: center; color: var(--muted); font-size: .72rem; margin-top: 14px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌧️ Alerta de Chuva</h1>
+  <div class="sub">Previsão da sua localização, de graça</div>
+</header>
+
+<div id="start" class="state">
+  <span class="emoji">🌦️</span>
+  <div id="startMsg" style="margin-bottom:14px">Digite sua cidade para ver a previsão e o alerta de chuva.</div>
+  <input id="cityInput" type="text" placeholder="Ex: Belo Horizonte" autocomplete="off"
+    style="width:100%;padding:14px;border-radius:12px;border:1px solid #2c4866;background:#13223550;color:var(--text);font-size:1rem;outline:none">
+  <button id="cityBtn">Ver previsão</button>
+  <div style="margin:18px 0 6px;color:var(--muted);font-size:.8rem">ou</div>
+  <button id="locBtn" class="ghost">📍 Usar minha localização</button>
+</div>
+
+<div id="loading" class="state hidden">
+  <div class="spinner"></div>
+  Buscando a previsão...
+</div>
+
+<div id="error" class="state hidden">
+  <span class="emoji">⚠️</span>
+  <div id="errMsg">Não consegui pegar sua localização.</div>
+  <button id="retryBtn" style="margin-top:14px">Tentar de novo</button>
+  <button id="backBtn" class="ghost" style="margin-top:8px">Digitar cidade</button>
+</div>
+
+<main id="content" class="hidden">
+  <div id="alertBox" class="alert dry">
+    <span class="emoji" id="alertEmoji">✅</span>
+    <div id="alertText">Sem chuva à vista.</div>
+  </div>
+
+  <div class="now-card">
+    <div>
+      <div class="temp"><span id="curTemp">--</span>°</div>
+    </div>
+    <div class="now-right">
+      <span class="big-emoji" id="curEmoji">☀️</span>
+      <div class="cond" id="curCond">--</div>
+      <div class="loc" id="curLoc">--</div>
+    </div>
+  </div>
+
+  <div class="section-title">Próximas horas</div>
+  <div class="hours" id="hours"></div>
+
+  <div class="section-title">Próximos dias</div>
+  <div class="days" id="days"></div>
+
+  <div class="btn-row">
+    <button id="refreshBtn" class="ghost">Atualizar</button>
+    <button id="changeBtn" class="ghost">Trocar local</button>
+  </div>
+
+  <div class="updated" id="updated"></div>
+
+  <div class="foot">
+    Dados: Open-Meteo (gratuito, sem cadastro).<br>
+    Deixe esta página aberta numa aba para ser avisado. Toque em "Atualizar" quando voltar.
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let lastCoords = null;
+
+const WMO = {
+  0:['Céu limpo','☀️'],1:['Poucas nuvens','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
+  45:['Névoa','🌫️'],48:['Névoa gelada','🌫️'],
+  51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌧️'],
+  56:['Garoa gelada','🌧️'],57:['Garoa gelada forte','🌧️'],
+  61:['Chuva fraca','🌦️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
+  66:['Chuva gelada','🌧️'],67:['Chuva gelada forte','🌧️'],
+  71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','❄️'],77:['Granizo','🌨️'],
+  80:['Pancadas fracas','🌦️'],81:['Pancadas de chuva','🌧️'],82:['Pancadas fortes','⛈️'],
+  85:['Pancadas de neve','🌨️'],86:['Neve forte','❄️'],
+  95:['Tempestade','⛈️'],96:['Tempestade c/ granizo','⛈️'],99:['Tempestade forte','⛈️']
+};
+const desc = c => (WMO[c]||['--','🌡️']);
+
+function show(sec){ ['start','loading','error','content'].forEach(s=>$(s).classList.toggle('hidden', s!==sec)); }
+
+function getLocation(){
+  show('loading');
+  if(!navigator.geolocation){
+    $('errMsg').textContent='Localização indisponível aqui. Digite sua cidade.'; show('error'); return;
+  }
+  try{
+  navigator.geolocation.getCurrentPosition(
+    pos => loadWeather(pos.coords.latitude, pos.coords.longitude),
+    err => { backToStart('Não consegui a localização. Digite sua cidade abaixo.'); },
+    { enableHighAccuracy:false, timeout:10000, maximumAge:300000 }
+  );
+  }catch(e){ backToStart('Não consegui a localização aqui. Digite sua cidade abaixo.'); }
+}
+
+function backToStart(msg){
+  show('start');
+  if(msg){ $('startMsg').textContent = msg; $('startMsg').style.color = 'var(--rain)'; }
+}
+
+async function askCity(){
+  const city = ($('cityInput').value || '').trim();
+  if(!city) { $('cityInput').focus(); return; }
+  show('loading');
+  try{
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt&format=json`);
+    const j = await r.json();
+    if(!j.results || !j.results.length){ $('errMsg').textContent='Cidade não encontrada. Tente outro nome.'; show('error'); return; }
+    const g = j.results[0];
+    loadWeather(g.latitude, g.longitude, `${g.name}${g.admin1? ', '+g.admin1:''}`);
+  }catch(e){ backToStart('Sem conexão agora. Veja sua internet e toque em "Ver previsão".'); }
+}
+
+async function loadWeather(lat, lon, placeName){
+  lastCoords = {lat, lon, placeName};
+  try{ localStorage.setItem('ac_loc', JSON.stringify(lastCoords)); }catch(e){}
+  show('loading');
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+    + `&current=temperature_2m,weather_code,precipitation`
+    + `&hourly=temperature_2m,precipitation_probability,weather_code,precipitation`
+    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`
+    + `&timezone=auto&forecast_days=7`;
+  try{
+    const r = await fetch(url);
+    const d = await r.json();
+    if(!placeName) placeName = await reverseName(lat, lon);
+    render(d, placeName);
+    show('content');
+  }catch(e){
+    backToStart('Sem conexão agora. Veja sua internet e toque em "Ver previsão".');
+  }
+}
+
+async function reverseName(lat, lon){
+  try{
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?latitude=${lat}&longitude=${lon}&count=1&language=pt`);
+    const j = await r.json();
+    if(j.results && j.results.length) return j.results[0].name;
+  }catch(e){}
+  return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+}
+
+function render(d, placeName){
+  const cur = d.current;
+  const [cond, emoji] = desc(cur.weather_code);
+  $('curTemp').textContent = Math.round(cur.temperature_2m);
+  $('curCond').textContent = cond;
+  $('curEmoji').textContent = emoji;
+  $('curLoc').textContent = placeName;
+
+  // Rain analysis: next 12 hours
+  const now = new Date();
+  const times = d.hourly.time.map(t=>new Date(t));
+  let startIdx = times.findIndex(t => t >= now);
+  if(startIdx < 0) startIdx = 0;
+
+  let rainHour = -1, maxProb = 0;
+  for(let i=startIdx; i<startIdx+12 && i<times.length; i++){
+    const prob = d.hourly.precipitation_probability[i] ?? 0;
+    const mm = d.hourly.precipitation[i] ?? 0;
+    if(prob > maxProb) maxProb = prob;
+    if(rainHour<0 && (prob>=50 || mm>=0.3)) rainHour = i;
+  }
+
+  const box = $('alertBox');
+  box.className = 'alert';
+  const rainingNow = (cur.precipitation ?? 0) >= 0.1;
+  if(rainingNow){
+    box.classList.add('now');
+    $('alertEmoji').textContent='🌧️';
+    $('alertText').innerHTML = 'Está chovendo agora na sua região.<small>Leve o guarda-chuva se for sair.</small>';
+  } else if(rainHour>=0){
+    box.classList.add('soon');
+    const h = times[rainHour];
+    const hh = h.getHours().toString().padStart(2,'0');
+    const diffMin = Math.round((h-now)/60000);
+    const when = diffMin<=60 ? `em cerca de ${diffMin} min` : `por volta das ${hh}h`;
+    $('alertEmoji').textContent='☔';
+    $('alertText').innerHTML = `Chuva prevista ${when}.<small>Chance de até ${maxProb}% nas próximas horas.</small>`;
+    notify('Alerta de chuva', `Chuva prevista ${when} em ${placeName}.`);
+  } else {
+    box.classList.add('dry');
+    $('alertEmoji').textContent='✅';
+    $('alertText').innerHTML = `Sem chuva à vista.<small>Chance máxima de ${maxProb}% nas próximas 12h.</small>`;
+  }
+
+  // Hourly strip (next 12h)
+  const hc = $('hours'); hc.innerHTML='';
+  for(let i=startIdx; i<startIdx+12 && i<times.length; i++){
+    const t = times[i];
+    const prob = d.hourly.precipitation_probability[i] ?? 0;
+    const [,he] = desc(d.hourly.weather_code[i]);
+    const wet = prob>=50;
+    const el = document.createElement('div');
+    el.className = 'hour' + (wet?' wet':'');
+    el.innerHTML = `<div class="h">${t.getHours().toString().padStart(2,'0')}h</div>`
+      + `<div class="e">${he}</div>`
+      + `<div class="t">${Math.round(d.hourly.temperature_2m[i])}°</div>`
+      + `<div class="p ${prob>=30?'on':''}">${prob}%</div>`;
+    hc.appendChild(el);
+  }
+
+  // Daily
+  const dc = $('days'); dc.innerHTML='';
+  const dayNames = ['dom','seg','ter','qua','qui','sex','sáb'];
+  for(let i=0; i<d.daily.time.length; i++){
+    const dt = new Date(d.daily.time[i]+'T12:00');
+    const [,de] = desc(d.daily.weather_code[i]);
+    const prob = d.daily.precipitation_probability_max[i] ?? 0;
+    const label = i===0 ? 'Hoje' : (i===1 ? 'Amanhã' : dayNames[dt.getDay()]);
+    const el = document.createElement('div');
+    el.className='day';
+    el.innerHTML = `<span class="de">${de}</span>`
+      + `<span class="dname">${label}</span>`
+      + `<span class="dp">${prob>0?'☔ '+prob+'%':''}</span>`
+      + `<span class="dt"><span class="mx">${Math.round(d.daily.temperature_2m_max[i])}°</span> <span class="mn">${Math.round(d.daily.temperature_2m_min[i])}°</span></span>`;
+    dc.appendChild(el);
+  }
+
+  const u = new Date();
+  $('updated').textContent = `Atualizado às ${u.getHours().toString().padStart(2,'0')}:${u.getMinutes().toString().padStart(2,'0')}`;
+}
+
+function notify(title, body){
+  if(!('Notification' in window)) return;
+  if(Notification.permission==='granted'){
+    try{ new Notification(title,{body, icon:'🌧️'}); }catch(e){}
+  }
+}
+
+// Auto-refresh every 30 min while open
+setInterval(()=>{ if(lastCoords) loadWeather(lastCoords.lat, lastCoords.lon, lastCoords.placeName); }, 30*60*1000);
+
+$('locBtn').onclick = ()=>{
+  try{ if('Notification' in window && Notification.permission==='default'){ Notification.requestPermission().catch(()=>{}); } }catch(e){}
+  getLocation();
+};
+$('retryBtn').onclick = getLocation;
+$('refreshBtn').onclick = ()=>{ if(lastCoords) loadWeather(lastCoords.lat, lastCoords.lon, lastCoords.placeName); };
+$('changeBtn').onclick = ()=>show('start');
+$('cityBtn').onclick = askCity;
+$('backBtn').onclick = ()=>show('start');
+$('cityInput').addEventListener('keydown', e=>{ if(e.key==='Enter') askCity(); });
+
+// Carrega a última localização salva automaticamente
+try{
+  const saved = JSON.parse(localStorage.getItem('ac_loc'));
+  if(saved && saved.lat){ loadWeather(saved.lat, saved.lon, saved.placeName); }
+}catch(e){}
+</script>
+</body>
+</html>
