@@ -289,8 +289,13 @@ async function loadWeather(){
     +`&forecast_days=1&forecast_minutely_15=24&timezone=auto`;
   try{
     const r=await fetch(url); const d=await r.json();
+    if(d.error) throw new Error(d.reason||'erro');
     renderNow(d); renderChart(d); checkAlarm(d);
-  }catch(e){}
+  }catch(e){
+    const box=$('alertBox'); box.className='alert soon';
+    $('alertEmoji').textContent='⚠️';
+    $('alertText').innerHTML='Não consegui baixar a previsão agora.<small>O radar continua funcionando. Toque em "Atualizar" daqui a pouco.</small>';
+  }
 }
 
 function renderChart(d){
@@ -396,6 +401,33 @@ function beepOnce(freq,dur){
   g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
   o.start(); o.stop(audioCtx.currentTime+dur+0.02);
 }
+/* Alarme alto: gera um arquivo WAV de sirene e toca pelo volume de mídia */
+let beepAudio=null;
+function getBeep(){
+  if(beepAudio) return beepAudio;
+  const sr=22050, dur=1.0, n=Math.floor(sr*dur);
+  const buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){
+    const t=i/sr;
+    let f=0;
+    if(t<0.22) f=1046; else if(t>=0.28&&t<0.50) f=784; else if(t>=0.56&&t<0.78) f=1046;
+    const s=f? (Math.sin(2*Math.PI*f*t)>0?0.85:-0.85) : 0;
+    v.setInt16(44+i*2, s*32767, true);
+  }
+  beepAudio=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
+  beepAudio.volume=1;
+  return beepAudio;
+}
+function playBeep(){
+  try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
+}
+
 function fireAlarm(label){
   if(!alarmArmed || alarmFiring) return;
   alarmFiring=true;
@@ -405,8 +437,7 @@ function fireAlarm(label){
   $('alarmBtn').classList.remove('ghost');
   $('alarmBtn').classList.add('danger');
   // apito repetido + vibração
-  const ring=()=>{ beepOnce(1046,0.18); setTimeout(()=>beepOnce(784,0.18),220); if(navigator.vibrate) navigator.vibrate([200,100,200]); };
-  ring(); beepTimer=setInterval(ring, 1500);
+  playBeep(); beepTimer=setInterval(playBeep, 1600);
   notify('⚠️ Chuva chegando', label);
 }
 function stopFiring(){
@@ -443,9 +474,8 @@ $('testBtn').onclick=()=>{
     if(audioCtx.state==='suspended') audioCtx.resume();
   }catch(e){}
   let n=0;
-  const ring=()=>{ beepOnce(1046,0.18); setTimeout(()=>beepOnce(784,0.18),220); if(navigator.vibrate) navigator.vibrate([200,100,200]); };
-  ring();
-  const t=setInterval(()=>{ n++; if(n>=4){ clearInterval(t); return; } ring(); },1200);
+  playBeep();
+  const t=setInterval(()=>{ n++; if(n>=4){ clearInterval(t); return; } playBeep(); },1400);
   const card=$('alarmCard'); card.classList.add('alarm-firing');
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
   setTimeout(()=>{ card.classList.remove('alarm-firing'); $('alarmDesc').textContent=old; },5500);
