@@ -160,7 +160,7 @@
     <button id="testBtn" class="ghost" style="margin-top:10px;font-size:.82rem;padding:9px">▶ Testar o alarme agora</button>
   </div>
 
-  <button id="installBtn" class="hidden">📲 Instalar como app</button>
+  <button id="installBtn">📲 Instalar como app</button>
 
   <div class="section-title">Próximas horas</div>
   <div class="hours" id="hours"></div>
@@ -181,7 +181,7 @@
 const $ = id => document.getElementById(id);
 let coords=null, placeLabel='', map=null, userMarker=null, radiusCircle=null;
 let radarFrames=[], radarLayers=[], radarIdx=0, radarHost='', animTimer=null, playing=true;
-let alarmArmed=false, alarmFiring=false, audioCtx=null, beepTimer=null, lastCheck=0;
+let alarmArmed=false, alarmFiring=false, audioCtx=null, beepTimer=null, voiceTimer=null, lastCheck=0;
 
 const WMO={0:['Céu limpo','☀️'],1:['Poucas nuvens','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
   45:['Névoa','🌫️'],48:['Névoa gelada','🌫️'],51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌧️'],
@@ -427,6 +427,16 @@ function playBeep(){
   try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
   if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
 }
+const VOICE_MSG='Alerta de chuva nas próximas horas. Mantenha atenção.';
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const u=new SpeechSynthesisUtterance(text||VOICE_MSG);
+    u.lang='pt-BR'; u.rate=0.95; u.pitch=1; u.volume=1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
 
 function fireAlarm(label){
   if(!alarmArmed || alarmFiring) return;
@@ -436,14 +446,18 @@ function fireAlarm(label){
   $('alarmBtn').textContent='Parar';
   $('alarmBtn').classList.remove('ghost');
   $('alarmBtn').classList.add('danger');
-  // apito repetido + vibração
-  playBeep(); beepTimer=setInterval(playBeep, 1600);
+  // apito + voz repetidos
+  playBeep(); setTimeout(()=>speak(), 400);
+  beepTimer=setInterval(playBeep, 1600);
+  voiceTimer=setInterval(()=>speak(), 12000);
   notify('⚠️ Chuva chegando', label);
 }
 function stopFiring(){
   if(!alarmFiring) return;
   alarmFiring=false;
   if(beepTimer){ clearInterval(beepTimer); beepTimer=null; }
+  if(voiceTimer){ clearInterval(voiceTimer); voiceTimer=null; }
+  try{ window.speechSynthesis.cancel(); }catch(e){}
   $('alarmCard').classList.remove('alarm-firing');
   $('alarmBtn').classList.remove('danger');
   $('alarmBtn').textContent=alarmArmed?'Ativado':'Ativar';
@@ -474,7 +488,7 @@ $('testBtn').onclick=()=>{
     if(audioCtx.state==='suspended') audioCtx.resume();
   }catch(e){}
   let n=0;
-  playBeep();
+  playBeep(); setTimeout(()=>speak(), 500);
   const t=setInterval(()=>{ n++; if(n>=4){ clearInterval(t); return; } playBeep(); },1400);
   const card=$('alarmCard'); card.classList.add('alarm-firing');
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
@@ -484,12 +498,14 @@ $('testBtn').onclick=()=>{
 
 /* ---------- Botão Instalar app ---------- */
 let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; $('installBtn').classList.remove('hidden'); });
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; });
 $('installBtn').onclick=async()=>{
-  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('installBtn').classList.add('hidden'); }
-  else { alert('Para instalar: toque no menu do navegador (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial".'); }
+  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; }
+  else { alert('Para instalar:\n\n1. Abra este site no Chrome (não dentro de outro app).\n2. Toque no menu ⋮ no canto superior direito.\n3. Escolha "Instalar app" ou "Adicionar à tela inicial".\n\nSe não aparecer, role o menu — às vezes fica mais abaixo.'); }
 };
 window.addEventListener('appinstalled',()=>{ $('installBtn').classList.add('hidden'); });
+// se já estiver aberto como app instalado, esconde o botão
+if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){ $('installBtn').classList.add('hidden'); }
 
 /* ---------- Service Worker (PWA) ---------- */
 if('serviceWorker' in navigator){
