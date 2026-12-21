@@ -157,7 +157,10 @@
       </div>
       <button id="alarmBtn" class="switch" style="width:auto;margin:0;padding:10px 14px">Ativar</button>
     </div>
+    <button id="testBtn" class="ghost" style="margin-top:10px;font-size:.82rem;padding:9px">▶ Testar o alarme agora</button>
   </div>
+
+  <button id="installBtn" class="hidden">📲 Instalar como app</button>
 
   <div class="section-title">Próximas horas</div>
   <div class="hours" id="hours"></div>
@@ -227,7 +230,11 @@ async function start(lat, lon, label){
 function initMap(){
   if(!map){
     map=L.map('map',{zoomControl:true, attributionControl:false, maxZoom:12}).setView([coords.lat,coords.lon],8);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd'}).addTo(map);
+    const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,crossOrigin:true});
+    base.on('tileerror',()=>{ // se o OSM falhar, tenta o CARTO
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd'}).addTo(map);
+    });
+    base.addTo(map);
   } else {
     map.setView([coords.lat,coords.lon],8);
   }
@@ -235,8 +242,9 @@ function initMap(){
   if(radiusCircle) map.removeLayer(radiusCircle);
   const icon=L.divIcon({className:'',html:'<div style="font-size:26px;transform:translate(-13px,-24px)">📍</div>',iconSize:[0,0]});
   userMarker=L.marker([coords.lat,coords.lon],{icon}).addTo(map);
-  radiusCircle=L.circle([coords.lat,coords.lon],{radius:20000,color:'#4cc9f0',weight:1.5,fill:false,dashArray:'6 6'}).addTo(map);
-  setTimeout(()=>map.invalidateSize(),200);
+  radiusCircle=L.circle([coords.lat,coords.lon],{radius:20000,color:'#1565c0',weight:2,fill:false,dashArray:'6 6'}).addTo(map);
+  // redesenha várias vezes para não ficar preto
+  [150,500,1000,2000].forEach(ms=>setTimeout(()=>{ if(map) map.invalidateSize(); },ms));
 }
 
 async function loadRadar(){
@@ -427,6 +435,31 @@ $('refreshBtn').onclick=()=>{ if(coords){ loadWeather(); loadRadar(); } };
 $('changeBtn').onclick=()=>{ stopAnim(); show('start'); };
 $('playBtn').onclick=()=>{ if(playing){ stopAnim(); playing=false; $('playBtn').textContent='▶'; } else { startAnim(); } };
 $('alarmBtn').onclick=()=>{ if(alarmFiring){ stopFiring(); } else if(!alarmArmed){ armAlarm(); } };
+
+/* ---------- Teste do alarme ---------- */
+$('testBtn').onclick=()=>{
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+  }catch(e){}
+  let n=0;
+  const ring=()=>{ beepOnce(1046,0.18); setTimeout(()=>beepOnce(784,0.18),220); if(navigator.vibrate) navigator.vibrate([200,100,200]); };
+  ring();
+  const t=setInterval(()=>{ n++; if(n>=4){ clearInterval(t); return; } ring(); },1200);
+  const card=$('alarmCard'); card.classList.add('alarm-firing');
+  const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
+  setTimeout(()=>{ card.classList.remove('alarm-firing'); $('alarmDesc').textContent=old; },5500);
+  notify('🔔 Teste do alarme','É esse aviso que você vai receber quando a chuva chegar.');
+};
+
+/* ---------- Botão Instalar app ---------- */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; $('installBtn').classList.remove('hidden'); });
+$('installBtn').onclick=async()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('installBtn').classList.add('hidden'); }
+  else { alert('Para instalar: toque no menu do navegador (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial".'); }
+};
+window.addEventListener('appinstalled',()=>{ $('installBtn').classList.add('hidden'); });
 
 /* ---------- Service Worker (PWA) ---------- */
 if('serviceWorker' in navigator){
