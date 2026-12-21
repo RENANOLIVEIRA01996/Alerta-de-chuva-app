@@ -2,140 +2,179 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Alerta de Chuva</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0d1b2a">
+<meta name="theme-color" content="#0b1726">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chuva">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/leaflet.css">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  :root{
-    --bg:#0d1b2a; --card:#1b2a3f; --accent:#4cc9f0; --rain:#ffd166;
-    --danger:#ff6b6b; --text:#e8eef5; --muted:#8da2b8;
-  }
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:radial-gradient(1200px 600px at 50% -10%,#244060 0%,var(--bg) 55%);
-    color:var(--text); min-height:100vh; padding:16px 14px 40px; max-width:600px; margin:0 auto;
-  }
-  h1{ font-size:1.15rem; font-weight:700; display:flex; align-items:center; gap:8px; }
-  .sub{ color:var(--muted); font-size:.8rem; margin-top:2px; }
-  header{ margin-bottom:14px; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#0b1726;--card:#14243a;--card2:#1a2d47;--line:#24395a;--accent:#4cc9f0;--rain:#ffd166;--danger:#ff6b6b;--ok:#52d987;--text:#e8eef5;--muted:#8da2b8}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#21406a 0%,var(--bg) 55%);color:var(--text);min-height:100vh;padding:14px 14px 40px;max-width:640px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+  h1{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:8px}
+  .sub{color:var(--muted);font-size:.74rem;margin-top:2px}
+  .chip-loc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 11px;font-size:.78rem;color:var(--text);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .section-title{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:16px 4px 8px;display:flex;justify-content:space-between}
+  .section-title span:last-child{text-transform:none;letter-spacing:0}
 
-  .alert{ border-radius:16px; padding:16px; margin-bottom:14px; display:flex; gap:12px; align-items:center; font-weight:600; line-height:1.3; }
-  .alert .emoji{ font-size:2rem; }
-  .alert.dry{ background:linear-gradient(135deg,#143b2a,#0f2f22); border:1px solid #1d5c40; }
-  .alert.soon{ background:linear-gradient(135deg,#4a3c10,#3a2f0c); border:1px solid #8a6d1c; }
-  .alert.now{ background:linear-gradient(135deg,#4a1515,#360f0f); border:1px solid #8a2b2b; }
-  .alert small{ display:block; font-weight:400; color:var(--muted); margin-top:3px; font-size:.78rem; }
+  /* avisos oficiais */
+  .aviso{border-radius:14px;margin-bottom:10px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+  .aviso .topo{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer}
+  .aviso .faixa{width:6px;align-self:stretch;border-radius:3px}
+  .aviso .tt{font-weight:700;font-size:.92rem}
+  .aviso .qd{font-size:.74rem;color:var(--muted);margin-top:2px}
+  .aviso .sev{font-size:.66rem;font-weight:700;padding:3px 7px;border-radius:6px;color:#1a1300;white-space:nowrap}
+  .aviso .det{display:none;padding:0 14px 12px 30px;font-size:.78rem;line-height:1.45;color:#cfdbe8}
+  .aviso.aberto .det{display:block}
+  .aviso .det b{color:var(--text)}
+  .aviso .det li{margin:4px 0 0 14px}
+  .fonte-oficial{font-size:.66rem;color:var(--muted);text-align:right;margin:-4px 4px 10px}
 
-  .now-card{ background:var(--card); border-radius:16px; padding:16px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; border:1px solid #27384f; }
-  .temp{ font-size:2.6rem; font-weight:700; line-height:1; }
-  .now-right{ text-align:right; }
-  .big-emoji{ font-size:2.8rem; }
-  .now-right .cond{ font-size:.9rem; }
-  .now-right .loc{ color:var(--muted); font-size:.78rem; margin-top:3px; max-width:180px; }
+  /* status chuva */
+  .alert{border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;font-weight:600;line-height:1.3}
+  .alert .emoji{font-size:1.9rem}
+  .alert.dry{background:linear-gradient(135deg,#143b2a,#0f2f22);border:1px solid #1d5c40}
+  .alert.soon{background:linear-gradient(135deg,#4a3c10,#3a2f0c);border:1px solid #8a6d1c}
+  .alert.now{background:linear-gradient(135deg,#4a1515,#360f0f);border:1px solid #8a2b2b}
+  .alert small{display:block;font-weight:400;color:var(--muted);margin-top:3px;font-size:.76rem}
 
-  /* Radar */
-  .radar-wrap{ background:var(--card); border:1px solid #27384f; border-radius:16px; overflow:hidden; margin-bottom:14px; }
-  #map{ width:100%; height:300px; background:#0a1420; }
-  .radar-bar{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid #27384f; }
-  .radar-bar button{ width:auto; margin:0; padding:8px 12px; border-radius:10px; font-size:.85rem; flex:0 0 auto; }
-  #timeline{ flex:1; -webkit-appearance:none; appearance:none; height:4px; border-radius:4px; background:#2c4866; outline:none; padding:0; margin:0; }
-  #timeline::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--accent); cursor:pointer; }
-  #timeline::-moz-range-thumb{ width:16px; height:16px; border:none; border-radius:50%; background:var(--accent); cursor:pointer; }
-  .radar-time{ font-size:.78rem; color:var(--text); flex:0 0 auto; text-align:right; min-width:92px; }
-  .radar-time b{ color:var(--accent); }
-  .badge{ font-size:.62rem; padding:2px 6px; border-radius:6px; background:#1d5c40; color:#9af5c6; }
-  .badge.future{ background:#5a4410; color:#ffd98a; }
-  .leaflet-container{ background:#0a1420; font-family:inherit; }
-  .legend{ display:flex; align-items:center; gap:4px; padding:0 12px 10px; font-size:.68rem; color:var(--muted); }
-  .legend i{ width:22px; height:9px; border-radius:2px; display:inline-block; }
-  .legend span:first-child{ margin-right:2px; } .legend span:last-child{ margin-left:2px; }
+  /* agora */
+  .now-top{display:flex;align-items:center;justify-content:space-between}
+  .temp{font-size:3.2rem;font-weight:700;line-height:1}
+  .feels{color:var(--muted);font-size:.8rem;margin-top:4px}
+  .big-emoji{font-size:3rem;text-align:right}
+  .cond{font-size:.9rem;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .m{background:var(--card2);border-radius:12px;padding:9px 10px}
+  .m .k{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .m .v{font-size:.98rem;font-weight:700;margin-top:3px}
+  .m .s{font-size:.66rem;color:var(--muted);margin-top:1px}
 
-  .chart-card{ background:var(--card); border:1px solid #27384f; border-radius:16px; padding:14px 14px 10px; margin-bottom:14px; }
-  .chart{ display:flex; align-items:flex-end; gap:3px; height:80px; }
-  .chart .bar{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
-  .chart .bar .fill{ width:100%; background:linear-gradient(180deg,#4cc9f0,#2a7fb0); border-radius:3px 3px 0 0; min-height:2px; transition:height .3s; }
-  .chart .bar .fill.wet{ background:linear-gradient(180deg,#ffd166,#e8921a); }
-  .chart .bar .lab{ font-size:.58rem; color:var(--muted); margin-top:4px; }
-  .chart-msg{ font-size:.78rem; color:var(--text); margin-top:10px; text-align:center; }
-  .chart-msg.rain{ color:var(--rain); font-weight:600; }
+  /* mapa */
+  .map-card{padding:0;overflow:hidden}
+  .layers{display:flex;gap:6px;padding:10px 10px 8px;overflow-x:auto}
+  .lay{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:18px;padding:6px 11px;font-size:.78rem;font-weight:600;cursor:pointer;width:auto;margin:0}
+  .lay.on{background:var(--accent);border-color:var(--accent);color:#04121c}
+  #map{width:100%;height:340px;background:#0a1420}
+  .leaflet-container{background:#0a1420;font-family:inherit}
+  .radar-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+  .radar-bar button{width:auto;margin:0;padding:7px 12px;border-radius:10px;font-size:.85rem;flex:0 0 auto}
+  #timeline{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:#2c4866;outline:none;padding:0;margin:0}
+  #timeline::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent)}
+  #timeline::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--accent)}
+  .radar-time{font-size:.76rem;flex:0 0 auto;min-width:96px;text-align:right}
+  .radar-time b{color:var(--accent)}
+  .badge{font-size:.62rem;padding:2px 6px;border-radius:6px;background:#1d5c40;color:#9af5c6}
+  .badge.past{background:#2c3d58;color:#b8c8dc}
+  .legend{display:flex;align-items:center;gap:4px;padding:0 12px 8px;font-size:.66rem;color:var(--muted);flex-wrap:wrap}
+  .legend i{width:20px;height:8px;border-radius:2px;display:inline-block}
+  .raio-info{padding:0 12px 12px;font-size:.78rem;color:#cfdbe8}
+  .raio-info.perigo{color:var(--danger);font-weight:700}
 
-  /* Alarm */
-  .alarm-card{ background:var(--card); border:1px solid #27384f; border-radius:16px; padding:14px 16px; margin-bottom:14px; }
-  .alarm-card .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .alarm-card .lbl{ font-size:.9rem; font-weight:600; }
-  .alarm-card .desc{ font-size:.76rem; color:var(--muted); margin-top:2px; }
-  .switch{ flex:0 0 auto; }
-  .alarm-firing{ border-color:var(--danger); background:linear-gradient(135deg,#3a1414,#2a0f0f); animation:pulse 1s infinite; }
-  @keyframes pulse{ 0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.4);} 50%{box-shadow:0 0 0 8px rgba(255,107,107,0);} }
+  /* grafico */
+  .chart{display:flex;align-items:flex-end;gap:3px;height:80px}
+  .chart .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .chart .fill{width:100%;background:linear-gradient(180deg,#4cc9f0,#2a7fb0);border-radius:3px 3px 0 0;min-height:2px}
+  .chart .fill.wet{background:linear-gradient(180deg,#ffd166,#e8921a)}
+  .chart .lab{font-size:.56rem;color:var(--muted);margin-top:4px}
+  .chart-msg{font-size:.78rem;margin-top:10px;text-align:center}
+  .chart-msg.rain{color:var(--rain);font-weight:600}
 
-  .section-title{ font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin:16px 4px 8px; }
-  .hours{ display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
-  .hour{ flex:0 0 auto; width:62px; background:var(--card); border:1px solid #27384f; border-radius:12px; padding:10px 6px; text-align:center; }
-  .hour.wet{ border-color:var(--rain); background:#2a2a1c; }
-  .hour .h{ font-size:.7rem; color:var(--muted); }
-  .hour .e{ font-size:1.4rem; margin:5px 0; }
-  .hour .t{ font-size:.85rem; font-weight:600; }
-  .hour .p{ font-size:.7rem; margin-top:3px; }
-  .hour .p.on{ color:var(--rain); font-weight:600; }
+  /* horas e dias */
+  .hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .hour{flex:0 0 auto;width:62px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .hour.wet{border-color:var(--rain);background:#2a2a1c}
+  .hour .h{font-size:.7rem;color:var(--muted)} .hour .e{font-size:1.35rem;margin:5px 0} .hour .t{font-size:.86rem;font-weight:600}
+  .hour .p{font-size:.68rem;margin-top:3px;color:var(--muted)} .hour .p.on{color:var(--rain);font-weight:600}
+  .day{display:grid;grid-template-columns:58px 28px 1fr 74px;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .day:last-child{border-bottom:none}
+  .day .dn{font-weight:600;font-size:.86rem;text-transform:capitalize}
+  .day .de{font-size:1.3rem;text-align:center}
+  .day .dr{font-size:.72rem;color:var(--muted)} .day .dr b{color:var(--rain)}
+  .day .dt{text-align:right;font-size:.86rem} .day .dt .mn{color:var(--muted)}
+  .sun{display:flex;justify-content:space-around;margin-top:10px;font-size:.8rem;color:#cfdbe8}
 
-  button{ background:var(--accent); color:#04121c; border:none; border-radius:12px; padding:13px 16px; font-size:.95rem; font-weight:700; cursor:pointer; width:100%; margin-top:8px; }
-  button.ghost{ background:transparent; color:var(--accent); border:1px solid #2c4866; }
-  button.danger{ background:var(--danger); color:#2a0000; }
-  .btn-row{ display:flex; gap:8px; margin-top:10px; }
-  .btn-row button{ margin-top:0; }
-
-  .state{ text-align:center; padding:48px 20px; color:var(--muted); }
-  .state .emoji{ font-size:3rem; display:block; margin-bottom:12px; }
-  .spinner{ width:36px; height:36px; border:3px solid #2c4866; border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 14px; }
-  @keyframes spin{ to{ transform:rotate(360deg); } }
-  input{ width:100%; padding:14px; border-radius:12px; border:1px solid #2c4866; background:#13223550; color:var(--text); font-size:1rem; outline:none; }
-  .foot{ text-align:center; color:var(--muted); font-size:.7rem; margin-top:20px; line-height:1.5; }
-  .hidden{ display:none; }
+  /* botões e estados */
+  button{background:var(--accent);color:#04121c;border:none;border-radius:12px;padding:13px 16px;font-size:.95rem;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid #2c4866}
+  button.danger{background:var(--danger);color:#2a0000}
+  .btn-row{display:flex;gap:8px;margin-top:10px} .btn-row button{margin-top:0}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .lbl{font-size:.9rem;font-weight:600} .desc{font-size:.76rem;color:var(--muted);margin-top:2px;line-height:1.35}
+  .alarm-firing{border-color:var(--danger);background:linear-gradient(135deg,#3a1414,#2a0f0f);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.4)}50%{box-shadow:0 0 0 8px rgba(255,107,107,0)}}
+  .ok-txt{color:var(--ok)!important}
+  .state{text-align:center;padding:44px 18px;color:var(--muted)}
+  .state .emoji{font-size:3rem;display:block;margin-bottom:12px}
+  .spinner{width:36px;height:36px;border:3px solid #2c4866;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 14px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid #2c4866;background:#13223550;color:var(--text);font-size:1rem;outline:none}
+  .banner{background:linear-gradient(135deg,#5a1414,#3a0f0f);border:1px solid var(--danger);border-radius:14px;padding:14px;margin-bottom:12px;font-weight:600}
+  .foot{text-align:center;color:var(--muted);font-size:.68rem;margin-top:18px;line-height:1.6}
+  .foot a{color:var(--accent)}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌧️ Alerta de Chuva</h1>
-  <div class="sub">Radar ao vivo + alarme de chuva perto de você</div>
+  <div>
+    <h1>🌧️ Alerta de Chuva</h1>
+    <div class="sub" id="updated">Radar, raios e alertas oficiais</div>
+  </div>
+  <div class="chip-loc hidden" id="locChip">📍 --</div>
 </header>
 
 <div id="start" class="state">
   <span class="emoji">🌦️</span>
-  <div id="startMsg" style="margin-bottom:14px">Digite sua cidade para ver o radar e o alerta de chuva.</div>
-  <input id="cityInput" type="text" placeholder="Ex: Belo Horizonte" autocomplete="off">
-  <button id="cityBtn">Ver radar</button>
-  <div style="margin:16px 0 6px;color:var(--muted);font-size:.8rem">ou</div>
+  <div id="startMsg" style="margin-bottom:14px">Digite sua cidade para ver o radar e os alertas.</div>
+  <input id="cityInput" type="text" placeholder="Ex: Morungaba" autocomplete="off">
+  <button id="cityBtn">Ver previsão</button>
+  <div style="margin:16px 0 6px;font-size:.8rem">ou</div>
   <button id="locBtn" class="ghost">📍 Usar minha localização</button>
 </div>
 
-<div id="loading" class="state hidden">
-  <div class="spinner"></div>
-  Carregando o radar...
-</div>
+<div id="loading" class="state hidden"><div class="spinner"></div>Carregando…</div>
 
 <main id="content" class="hidden">
-  <div id="alertBox" class="alert dry">
-    <span class="emoji" id="alertEmoji">✅</span>
-    <div id="alertText">Sem chuva à vista.</div>
+  <div id="pushBanner" class="banner hidden">⚠️ Alerta recebido.<button id="bannerPlay" class="danger" style="margin-top:10px">🔊 Tocar o alarme</button></div>
+
+  <div id="avisosWrap" class="hidden">
+    <div class="section-title"><span>⚠️ Alertas oficiais</span><span id="avisosQt"></span></div>
+    <div id="avisos"></div>
+    <div class="fonte-oficial">Fonte: INMET / Defesa Civil</div>
   </div>
 
-  <div class="now-card">
-    <div><div class="temp"><span id="curTemp">--</span>°</div></div>
-    <div class="now-right">
-      <span class="big-emoji" id="curEmoji">☀️</span>
-      <div class="cond" id="curCond">--</div>
-      <div class="loc" id="curLoc">--</div>
+  <div id="alertBox" class="alert dry"><span class="emoji" id="alertEmoji">✅</span><div id="alertText">Sem chuva à vista.</div></div>
+
+  <div class="card">
+    <div class="now-top">
+      <div><div class="temp"><span id="curTemp">--</span>°</div><div class="feels" id="curFeels">Sensação --°</div></div>
+      <div><div class="big-emoji" id="curEmoji">☀️</div><div class="cond" id="curCond">--</div></div>
     </div>
+    <div class="grid">
+      <div class="m"><div class="k">Umidade</div><div class="v" id="mUmid">--</div></div>
+      <div class="m"><div class="k">Vento</div><div class="v" id="mVento">--</div><div class="s" id="mRaj"></div></div>
+      <div class="m"><div class="k">Índice UV</div><div class="v" id="mUv">--</div><div class="s" id="mUvTxt"></div></div>
+      <div class="m"><div class="k">Pressão</div><div class="v" id="mPres">--</div></div>
+      <div class="m"><div class="k">Nuvens</div><div class="v" id="mNuv">--</div></div>
+      <div class="m"><div class="k">Chuva hoje</div><div class="v" id="mChuva">--</div></div>
+    </div>
+    <div class="sun"><span id="sunrise">🌅 --</span><span id="sunset">🌇 --</span></div>
   </div>
 
-  <div class="radar-wrap">
+  <div class="card map-card">
+    <div class="layers">
+      <button class="lay" data-l="radar">🌧️ Radar</button>
+      <button class="lay" data-l="sat">🛰️ Satélite</button>
+      <button class="lay" data-l="raios">⚡ Raios</button>
+      <button class="lay" data-l="avisos">⚠️ Alertas</button>
+    </div>
     <div id="map"></div>
     <div class="radar-bar">
       <button id="playBtn" class="ghost">⏸</button>
@@ -143,403 +182,397 @@
       <div class="radar-time"><span id="frameBadge" class="badge">agora</span> <b id="frameTime">--</b></div>
     </div>
     <div class="legend">
-      <span>Fraca</span>
-      <i style="background:#30a0ff"></i><i style="background:#39e63b"></i><i style="background:#f3f32a"></i><i style="background:#ff8c1a"></i><i style="background:#ff2a2a"></i>
-      <span>Forte</span>
+      <span>Chuva fraca</span><i style="background:#30a0ff"></i><i style="background:#39e63b"></i><i style="background:#f3f32a"></i><i style="background:#ff8c1a"></i><i style="background:#ff2a2a"></i><span>forte</span>
+      <span style="margin-left:8px">⚡ raio:</span><i style="background:#fff35c;width:10px;border-radius:50%"></i><span>&lt;10min</span><i style="background:#ff9a3c;width:10px;border-radius:50%"></i><i style="background:#ff4747;width:10px;border-radius:50%"></i><span>30min</span>
     </div>
+    <div class="raio-info" id="raioInfo">⚡ Carregando raios…</div>
   </div>
 
-  <div class="section-title">Chuva nas próximas 2 horas</div>
-  <div class="chart-card">
-    <div class="chart" id="rainChart"></div>
-    <div class="chart-msg" id="chartMsg">—</div>
-  </div>
+  <div class="section-title"><span>Chuva nas próximas 2 horas</span></div>
+  <div class="card"><div class="chart" id="rainChart"></div><div class="chart-msg" id="chartMsg">—</div></div>
 
-  <div class="alarm-card" id="alarmCard">
+  <div class="section-title"><span>Próximas horas</span></div>
+  <div class="hours" id="hours"></div>
+
+  <div class="section-title"><span>Próximos 7 dias</span></div>
+  <div class="card" id="days" style="padding:4px 12px"></div>
+
+  <div class="section-title"><span>Alarmes e avisos</span></div>
+  <div class="card" id="alarmCard">
     <div class="row">
-      <div>
-        <div class="lbl">🔔 Alarme sonoro de chuva</div>
-        <div class="desc" id="alarmDesc">Apita quando a chuva estiver chegando perto de você.</div>
-      </div>
-      <button id="alarmBtn" class="switch" style="width:auto;margin:0;padding:10px 14px">Ativar</button>
+      <div><div class="lbl">🔔 Alarme com voz (app aberto)</div><div class="desc" id="alarmDesc">Toca sirene e voz quando a chuva ou raios chegarem perto.</div></div>
+      <button id="alarmBtn" style="width:auto;margin:0;padding:10px 14px">Ativar</button>
     </div>
-    <button id="testBtn" class="ghost" style="margin-top:10px;font-size:.82rem;padding:9px">▶ Testar o alarme agora</button>
+    <button id="testBtn" class="ghost" style="font-size:.84rem;padding:10px">▶ Testar o alarme agora</button>
+  </div>
+  <div class="card" id="pushCard">
+    <div class="row">
+      <div><div class="lbl">📲 Avisos com o app fechado</div><div class="desc" id="pushDesc">Notificação no celular quando vier chuva, raios ou alerta do INMET em Morungaba — mesmo com o app fechado.</div></div>
+      <button id="pushBtn" style="width:auto;margin:0;padding:10px 14px">Ativar</button>
+    </div>
   </div>
 
   <button id="installBtn">📲 Instalar como app</button>
-
-  <div class="section-title">Próximas horas</div>
-  <div class="hours" id="hours"></div>
-
   <div class="btn-row">
-    <button id="refreshBtn" class="ghost">Atualizar</button>
+    <button id="refreshBtn" class="ghost">↻ Atualizar</button>
     <button id="changeBtn" class="ghost">Trocar local</button>
   </div>
 
   <div class="foot">
-    Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
-    Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 (v5) · alarme único com voz</span>
+    Radar <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Previsão <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
+    Alertas <a href="https://alertas2.inmet.gov.br" target="_blank" rel="noopener">INMET</a> · Raios NOAA GOES GLM · Satélite NASA GIBS · Mapa © OpenStreetMap<br>
+    <span style="opacity:.6">versão 21/12 (v6) · profissional</span>
   </div>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="lib/leaflet.js"></script>
 <script>
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
+const DADOS='https://raw.githubusercontent.com/RENANOLIVEIRA01996/Alerta-de-chuva-app/dados/';
+const SUBS_TOPIC='chuva-morungaba-3ae2d10e28-inscricao';
+const MORUNGABA={lat:-22.87914,lon:-46.79575};
 let coords=null, placeLabel='', map=null, userMarker=null, radiusCircle=null;
-let radarFrames=[], radarLayers=[], radarIdx=0, radarHost='', animTimer=null, playing=true;
-let alarmArmed=false, alarmFiring=false, audioCtx=null, beepTimer=null, voiceTimer=null, lastCheck=0;
+let radarFrames=[], radarLayers=[], radarIdx=0, animTimer=null, playing=true;
+let satLayer=null, raiosLayer=null, avisosLayer=null, avisosData=null, raiosData=null, lastWeather=null;
+let alarmArmed=false, alarmFiring=false, audioCtx=null, beepTimer=null;
+const layersOn=JSON.parse(localStorage.getItem('ac_layers')||'{"radar":true,"sat":false,"raios":true,"avisos":true}');
 
-const WMO={0:['Céu limpo','☀️'],1:['Poucas nuvens','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
-  45:['Névoa','🌫️'],48:['Névoa gelada','🌫️'],51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌧️'],
-  56:['Garoa gelada','🌧️'],57:['Garoa gelada forte','🌧️'],61:['Chuva fraca','🌦️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
-  66:['Chuva gelada','🌧️'],67:['Chuva gelada forte','🌧️'],71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','❄️'],
-  77:['Granizo','🌨️'],80:['Pancadas fracas','🌦️'],81:['Pancadas de chuva','🌧️'],82:['Pancadas fortes','⛈️'],
-  85:['Pancadas de neve','🌨️'],86:['Neve forte','❄️'],95:['Tempestade','⛈️'],96:['Tempestade c/ granizo','⛈️'],99:['Tempestade forte','⛈️']};
+const WMO={0:['Céu limpo','☀️'],1:['Poucas nuvens','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],45:['Névoa','🌫️'],48:['Névoa gelada','🌫️'],
+51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌧️'],56:['Garoa gelada','🌧️'],57:['Garoa gelada forte','🌧️'],61:['Chuva fraca','🌦️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
+66:['Chuva gelada','🌧️'],67:['Chuva gelada forte','🌧️'],71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','❄️'],77:['Granizo','🌨️'],80:['Pancadas fracas','🌦️'],81:['Pancadas de chuva','🌧️'],
+82:['Pancadas fortes','⛈️'],85:['Pancadas de neve','🌨️'],86:['Neve forte','❄️'],95:['Tempestade com raios','⛈️'],96:['Tempestade com granizo','⛈️'],99:['Tempestade forte','⛈️']};
 const desc=c=>(WMO[c]||['--','🌡️']);
-function show(sec){ ['start','loading','content'].forEach(s=>$(s).classList.toggle('hidden', s!==sec)); }
-function backToStart(msg){ show('start'); if(msg){ $('startMsg').textContent=msg; $('startMsg').style.color='var(--rain)'; } }
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function show(sec){['start','loading','content'].forEach(s=>$(s).classList.toggle('hidden',s!==sec));}
+function backToStart(msg){show('start'); if(msg){$('startMsg').textContent=msg; $('startMsg').style.color='var(--rain)';}}
+function kmDist(a,b,c,d){const r=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*r*Math.asin(Math.sqrt(x));}
+async function fetchJSON(url){const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status); return r.json();}
 
-/* ---------- Localização ---------- */
+/* ---------- Local ---------- */
 function getLocation(){
   show('loading');
-  if(!navigator.geolocation){ backToStart('Localização indisponível aqui. Digite sua cidade.'); return; }
-  try{
-    navigator.geolocation.getCurrentPosition(
-      pos => start(pos.coords.latitude, pos.coords.longitude),
-      () => backToStart('Não consegui a localização. Digite sua cidade abaixo.'),
-      { enableHighAccuracy:true, timeout:10000, maximumAge:120000 }
-    );
-  }catch(e){ backToStart('Não consegui a localização aqui. Digite sua cidade abaixo.'); }
+  if(!navigator.geolocation){backToStart('Localização indisponível aqui. Digite sua cidade.');return;}
+  try{navigator.geolocation.getCurrentPosition(p=>start(p.coords.latitude,p.coords.longitude),()=>backToStart('Não consegui a localização. Digite sua cidade abaixo.'),{enableHighAccuracy:true,timeout:10000,maximumAge:120000});}
+  catch(e){backToStart('Não consegui a localização aqui. Digite sua cidade abaixo.');}
 }
 async function askCity(){
-  const city=($('cityInput').value||'').trim();
-  if(!city){ $('cityInput').focus(); return; }
+  const city=($('cityInput').value||'').trim(); if(!city){$('cityInput').focus();return;}
   show('loading');
   try{
-    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt&format=json`);
-    const j=await r.json();
-    if(!j.results||!j.results.length){ backToStart('Cidade não encontrada. Tente outro nome.'); return; }
-    const g=j.results[0];
-    start(g.latitude, g.longitude, `${g.name}${g.admin1?', '+g.admin1:''}`);
-  }catch(e){ backToStart('Sem conexão agora. Veja sua internet e toque em "Ver radar".'); }
+    const j=await fetchJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt&format=json`);
+    if(!j.results||!j.results.length){backToStart('Cidade não encontrada. Tente outro nome.');return;}
+    const g=j.results[0]; start(g.latitude,g.longitude,`${g.name}${g.admin1?', '+g.admin1:''}`);
+  }catch(e){
+    if(/morungaba/i.test(city)) start(MORUNGABA.lat,MORUNGABA.lon,'Morungaba, São Paulo');
+    else backToStart('Sem conexão agora. Tente de novo em instantes.');
+  }
 }
-
-async function start(lat, lon, label){
-  coords={lat,lon}; placeLabel=label||'';
-  try{ localStorage.setItem('ac_loc', JSON.stringify({lat,lon,label:placeLabel})); }catch(e){}
-  show('content');
-  initMap();
-  await Promise.all([loadWeather(), loadRadar()]);
+async function start(lat,lon,label){
+  coords={lat,lon}; placeLabel=label||placeLabel||'';
+  try{localStorage.setItem('ac_loc',JSON.stringify({lat,lon,label:placeLabel}));}catch(e){}
+  $('locChip').textContent='📍 '+(placeLabel||`${lat.toFixed(2)}, ${lon.toFixed(2)}`); $('locChip').classList.remove('hidden');
+  show('content'); initMap(); applyLayerButtons();
+  refreshAll();
 }
+function refreshAll(){ loadWeather(); loadRadar(); loadAvisos(); loadRaios(); }
 
-/* ---------- Mapa + Radar ---------- */
+/* ---------- Mapa ---------- */
 function initMap(){
   if(!map){
-    map=L.map('map',{zoomControl:true, attributionControl:false, maxZoom:12}).setView([coords.lat,coords.lon],8);
-    const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,crossOrigin:true});
-    base.on('tileerror',()=>{ // se o OSM falhar, tenta o CARTO
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd'}).addTo(map);
-    });
+    map=L.map('map',{zoomControl:true,attributionControl:false,maxZoom:12,preferCanvas:true}).setView([coords.lat,coords.lon],8);
+    const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12});
+    base.on('tileerror',()=>{ if(!map._fallback){ map._fallback=true; L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd'}).addTo(map);} });
     base.addTo(map);
-  } else {
-    map.setView([coords.lat,coords.lon],8);
+    map.createPane('satPane'); map.getPane('satPane').style.zIndex=350;
+    map.createPane('radarPane'); map.getPane('radarPane').style.zIndex=400;
+    map.createPane('avisoPane'); map.getPane('avisoPane').style.zIndex=420;
+    map.createPane('raioPane'); map.getPane('raioPane').style.zIndex=450;
+  } else map.setView([coords.lat,coords.lon],8);
+  if(userMarker) map.removeLayer(userMarker); if(radiusCircle) map.removeLayer(radiusCircle);
+  userMarker=L.marker([coords.lat,coords.lon],{icon:L.divIcon({className:'',html:'<div style="font-size:26px;transform:translate(-13px,-24px)">📍</div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(map);
+  radiusCircle=L.circle([coords.lat,coords.lon],{radius:15000,color:'#1565c0',weight:2,fill:false,dashArray:'6 6'}).addTo(map);
+  [150,500,1000,2000].forEach(ms=>setTimeout(()=>map&&map.invalidateSize(),ms));
+}
+function applyLayerButtons(){
+  document.querySelectorAll('.lay').forEach(b=>b.classList.toggle('on',!!layersOn[b.dataset.l]));
+  toggleLayer('sat'); toggleLayer('radar'); toggleLayer('raios'); toggleLayer('avisos');
+}
+function toggleLayer(l){
+  if(!map) return;
+  const on=!!layersOn[l];
+  if(l==='sat'){
+    if(on && !satLayer){
+      const bucket=Math.floor(Date.now()/600000);
+      satLayer=L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png?r=${bucket}`,{maxNativeZoom:7,maxZoom:12,opacity:.8,pane:'satPane'});
+    }
+    if(satLayer){ on?satLayer.addTo(map):map.removeLayer(satLayer); }
   }
-  if(userMarker) map.removeLayer(userMarker);
-  if(radiusCircle) map.removeLayer(radiusCircle);
-  const icon=L.divIcon({className:'',html:'<div style="font-size:26px;transform:translate(-13px,-24px)">📍</div>',iconSize:[0,0]});
-  userMarker=L.marker([coords.lat,coords.lon],{icon}).addTo(map);
-  radiusCircle=L.circle([coords.lat,coords.lon],{radius:20000,color:'#1565c0',weight:2,fill:false,dashArray:'6 6'}).addTo(map);
-  // redesenha várias vezes para não ficar preto
-  [150,500,1000,2000].forEach(ms=>setTimeout(()=>{ if(map) map.invalidateSize(); },ms));
+  if(l==='radar'){ radarLayers.forEach((ly,k)=>ly.setOpacity(on&&k===radarIdx?.7:0)); }
+  if(l==='raios' && raiosLayer){ on?raiosLayer.addTo(map):map.removeLayer(raiosLayer); }
+  if(l==='avisos' && avisosLayer){ on?avisosLayer.addTo(map):map.removeLayer(avisosLayer); }
 }
 
+/* ---------- Radar (RainViewer) ---------- */
 async function loadRadar(){
   try{
-    const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');
-    const j=await r.json();
-    radarHost=j.host;
-    const past=(j.radar&&j.radar.past)||[];
-    const now=(j.radar&&j.radar.nowcast)||[];
-    radarFrames=[...past, ...now];
-    radarLayers.forEach(l=>{ if(map.hasLayer(l)) map.removeLayer(l); });
-    radarLayers=radarFrames.map(f=>{
-      const url=`${radarHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`;
-      return L.tileLayer(url,{opacity:0, maxNativeZoom:7, maxZoom:12, zIndex:5});
-    });
-    radarLayers.forEach(l=>l.addTo(map));
-    $('timeline').max=Math.max(0, radarLayers.length-1);
-    radarIdx=past.length>0 ? past.length-1 : 0;
-    showFrame(radarIdx);
-    startAnim();
-  }catch(e){ $('frameTime').textContent='indisponível'; }
+    const j=await fetchJSON('https://api.rainviewer.com/public/weather-maps.json');
+    const past=(j.radar&&j.radar.past)||[], now=(j.radar&&j.radar.nowcast)||[];
+    radarFrames=[...past,...now];
+    radarLayers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));
+    radarLayers=radarFrames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,pane:'radarPane'}).addTo(map));
+    $('timeline').max=Math.max(0,radarLayers.length-1);
+    radarIdx=Math.max(0,past.length-1); showFrame(radarIdx); if(playing) startAnim();
+  }catch(e){$('frameTime').textContent='indisponível';}
 }
 function showFrame(i){
-  radarLayers.forEach((l,k)=>l.setOpacity(k===i?0.7:0));
-  $('timeline').value=i;
+  radarLayers.forEach((l,k)=>l.setOpacity(layersOn.radar&&k===i?.7:0)); $('timeline').value=i;
   const f=radarFrames[i]; if(!f) return;
-  const d=new Date(f.time*1000);
-  const hh=d.getHours().toString().padStart(2,'0'), mm=d.getMinutes().toString().padStart(2,'0');
-  const isFuture=(f.time*1000)>Date.now()+60000;
-  const badge=$('frameBadge');
-  badge.textContent=isFuture?'previsão':'agora';
-  badge.className='badge'+(isFuture?' future':'');
-  $('frameTime').textContent=`${hh}:${mm}`;
+  const mins=Math.round((Date.now()-f.time*1000)/60000), last=i===radarFrames.length-1;
+  $('frameBadge').textContent=last?'agora':(mins>0?`há ${mins} min`:'previsão'); $('frameBadge').className='badge'+(last?'':' past');
+  $('frameTime').textContent=hm(new Date(f.time*1000));
 }
-function startAnim(){
-  stopAnim(); playing=true; $('playBtn').textContent='⏸';
-  animTimer=setInterval(()=>{ radarIdx=(radarIdx+1)%radarLayers.length; showFrame(radarIdx); }, 700);
-}
-function stopAnim(){ if(animTimer){ clearInterval(animTimer); animTimer=null; } }
+function startAnim(){stopAnim();playing=true;$('playBtn').textContent='⏸';animTimer=setInterval(()=>{if(!radarLayers.length)return;radarIdx=(radarIdx+1)%radarLayers.length;showFrame(radarIdx);},700);}
+function stopAnim(){if(animTimer){clearInterval(animTimer);animTimer=null;}}
 
-/* ---------- Clima + Alarme ---------- */
-async function loadWeather(){
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}`
-    +`&current=temperature_2m,weather_code,precipitation`
-    +`&minutely_15=precipitation,precipitation_probability`
-    +`&hourly=temperature_2m,precipitation_probability,weather_code`
-    +`&forecast_days=1&forecast_minutely_15=24&timezone=auto`;
+/* ---------- Raios (NOAA GOES GLM, processados pelo vigia) ---------- */
+async function loadRaios(){
   try{
-    const r=await fetch(url); const d=await r.json();
-    if(d.error) throw new Error(d.reason||'erro');
-    renderNow(d); renderChart(d); checkAlarm(d);
-  }catch(e){
-    const box=$('alertBox'); box.className='alert soon';
-    $('alertEmoji').textContent='⚠️';
-    $('alertText').innerHTML='Não consegui baixar a previsão agora.<small>O radar continua funcionando. Toque em "Atualizar" daqui a pouco.</small>';
-  }
+    raiosData=await fetchJSON(DADOS+'raios.json?t='+Math.floor(Date.now()/60000));
+    const extra=(Date.now()-Date.parse(raiosData.gerado_em))/60000;
+    if(raiosLayer) map.removeLayer(raiosLayer);
+    raiosLayer=L.layerGroup();
+    let maisPerto=null, recentes=0;
+    for(const [la,lo,idade] of raiosData.pontos){
+      const age=idade+extra; if(age>60) continue;
+      const cor=age<10?'#fff35c':age<20?'#ff9a3c':'#ff4747';
+      L.circleMarker([la,lo],{radius:3.5,color:'#1a1a1a',weight:.6,fillColor:cor,fillOpacity:.95,pane:'raioPane'}).addTo(raiosLayer);
+      const d=kmDist(coords.lat,coords.lon,la,lo);
+      if(age<=30){ recentes++; if(maisPerto===null||d<maisPerto.d) maisPerto={d,age}; }
+    }
+    toggleLayer('raios');
+    const info=$('raioInfo'), atual=hm(new Date(Date.parse(raiosData.gerado_em)));
+    if(!recentes){ info.className='raio-info'; info.textContent=`⚡ Nenhum raio perto nos últimos 30 min (satélite, ${atual}).`; }
+    else{
+      const perto=maisPerto.d<20;
+      info.className='raio-info'+(perto?' perigo':'');
+      info.textContent=`⚡ ${recentes.toLocaleString('pt-BR')} raios na região · mais perto: ${maisPerto.d.toFixed(0)} km (há ${Math.round(maisPerto.age)} min) · satélite ${atual}`;
+      if(perto && maisPerto.age<=15 && alarmArmed) fireAlarm(`Raios a ${maisPerto.d.toFixed(0)} km!`);
+    }
+  }catch(e){ $('raioInfo').textContent='⚡ Raios indisponíveis no momento.'; }
 }
 
-function renderChart(d){
-  const chart=$('rainChart'); if(!chart||!d.minutely_15) return;
-  const t=d.minutely_15.time.map(x=>new Date(x)), now=new Date();
-  let s=t.findIndex(x=>x>=now); if(s<0)s=0;
-  const slice=[]; for(let i=s;i<s+8&&i<t.length;i++) slice.push({t:t[i], mm:d.minutely_15.precipitation[i]??0});
-  const max=Math.max(0.5, ...slice.map(x=>x.mm));
-  chart.innerHTML='';
-  slice.forEach((x,k)=>{
-    const h=Math.round((x.mm/max)*100);
-    const bar=document.createElement('div'); bar.className='bar';
-    const lab=(k%2===0)?`${x.t.getHours().toString().padStart(2,'0')}:${x.t.getMinutes().toString().padStart(2,'0')}`:'';
-    bar.innerHTML=`<div class="fill ${x.mm>=0.1?'wet':''}" style="height:${h}%"></div><div class="lab">${lab}</div>`;
-    chart.appendChild(bar);
-  });
-  const total=slice.reduce((a,b)=>a+b.mm,0);
-  const msg=$('chartMsg');
-  if(total<0.1){ msg.textContent='Nenhuma chuva prevista nas próximas 2 horas.'; msg.className='chart-msg'; }
-  else {
-    const firstWet=slice.find(x=>x.mm>=0.1);
-    const min=Math.round((firstWet.t-now)/60000);
-    msg.textContent=`Chuva prevista ${min<=5?'em instantes':'em cerca de '+min+' min'} — até ${total.toFixed(1)} mm no total.`;
-    msg.className='chart-msg rain';
+/* ---------- Alertas oficiais INMET ---------- */
+function pontoNoPoligono(lat,lon,geo){
+  if(!geo) return false;
+  const polys=geo.type==='Polygon'?[geo.coordinates]:geo.type==='MultiPolygon'?geo.coordinates:[];
+  for(const poly of polys){
+    const ring=poly[0]; let dentro=false;
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const [xi,yi]=ring[i],[xj,yj]=ring[j];
+      if(((yi>lat)!==(yj>lat)) && (lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)) dentro=!dentro;
+    }
+    if(dentro) return true;
   }
+  return false;
 }
+const SEV_ORD={'Grande Perigo':3,'Perigo':2,'Perigo Potencial':1};
+function fmtPeriodo(a){
+  const f=s=>{const d=new Date(s.replace(' ','T')); const hoje=new Date(); const am=new Date(); am.setDate(hoje.getDate()+1);
+    const dia=d.toDateString()===hoje.toDateString()?'hoje':d.toDateString()===am.toDateString()?'amanhã':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'});
+    return `${dia} ${hm(d)}`;};
+  try{return `${f(a.inicio)} até ${f(a.fim)}`;}catch(e){return `${a.inicio} até ${a.fim}`;}
+}
+async function loadAvisos(){
+  try{
+    avisosData=await fetchJSON(DADOS+'alertas.json?t='+Math.floor(Date.now()/60000));
+    const agora=Date.now();
+    const meus=avisosData.avisos.filter(a=>{
+      const fim=Date.parse((a.fim||'').replace(' ','T')); if(fim && fim<agora) return false;
+      return pontoNoPoligono(coords.lat,coords.lon,a.poligono) || (a.morungaba && kmDist(coords.lat,coords.lon,MORUNGABA.lat,MORUNGABA.lon)<15);
+    }).sort((x,y)=>(SEV_ORD[y.severidade]||0)-(SEV_ORD[x.severidade]||0) || Date.parse(x.inicio)-Date.parse(y.inicio));
+    const box=$('avisos'); box.innerHTML='';
+    $('avisosWrap').classList.toggle('hidden',!meus.length);
+    $('avisosQt').textContent=meus.length?`${meus.length} ativo${meus.length>1?'s':''}`:'';
+    meus.forEach((a,k)=>{
+      const el=document.createElement('div'); el.className='aviso'+(k===0?' aberto':'');
+      const riscos=(a.riscos||[]).map(r=>`<li>${r}</li>`).join(''), instr=(a.instrucoes||[]).map(r=>`<li>${r}</li>`).join('');
+      el.innerHTML=`<div class="topo"><div class="faixa" style="background:${a.cor||'#ffd166'}"></div>
+        <div style="flex:1"><div class="tt">${a.evento||'Aviso'}</div><div class="qd">${fmtPeriodo(a)}</div></div>
+        <span class="sev" style="background:${a.cor||'#ffd166'}">${a.severidade||''}</span></div>
+        <div class="det">${riscos?`<b>Riscos</b><ul>${riscos}</ul>`:''}${instr?`<b style="display:block;margin-top:8px">O que fazer</b><ul>${instr}</ul>`:''}</div>`;
+      el.querySelector('.topo').onclick=()=>el.classList.toggle('aberto');
+      box.appendChild(el);
+    });
+    // camada no mapa (todos os avisos, coloridos)
+    if(avisosLayer) map.removeLayer(avisosLayer);
+    avisosLayer=L.layerGroup();
+    avisosData.avisos.forEach(a=>{ if(a.poligono) L.geoJSON(a.poligono,{pane:'avisoPane',style:{color:a.cor||'#ffd166',weight:2,dashArray:'6 4',fillColor:a.cor||'#ffd166',fillOpacity:.03}}).bindPopup(`<b>${a.evento}</b><br>${a.severidade}<br>${fmtPeriodo(a)}`).addTo(avisosLayer); });
+    toggleLayer('avisos');
+    // alarme uma única vez por aviso grave
+    const grave=meus.find(a=>(SEV_ORD[a.severidade]||0)>=2 && Date.parse(a.inicio.replace(' ','T'))<=agora);
+    if(grave && alarmArmed){ const vistos=JSON.parse(localStorage.getItem('ac_avisos_tocados')||'[]');
+      if(!vistos.includes(grave.id)){ vistos.push(grave.id); localStorage.setItem('ac_avisos_tocados',JSON.stringify(vistos.slice(-50))); fireAlarm(`INMET: ${grave.evento} (${grave.severidade})`);} }
+  }catch(e){ $('avisosWrap').classList.add('hidden'); }
+}
+
+/* ---------- Previsão completa ---------- */
+const OM_PARAMS='&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,uv_index,is_day'
+ +'&minutely_15=precipitation,precipitation_probability&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index'
+ +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max'
+ +'&forecast_days=7&forecast_minutely_15=16&timezone=auto';
+async function loadWeather(){
+  let d=null, reserva=false;
+  try{ d=await fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}${OM_PARAMS}`); if(d.error) throw new Error(d.reason); }
+  catch(e){
+    if(kmDist(coords.lat,coords.lon,MORUNGABA.lat,MORUNGABA.lon)<40){ try{ d=await fetchJSON(DADOS+'previsao.json?t='+Math.floor(Date.now()/60000)); reserva=true; }catch(e2){} }
+  }
+  if(!d){ const b=$('alertBox'); b.className='alert soon'; $('alertEmoji').textContent='⚠️'; $('alertText').innerHTML='Não consegui baixar a previsão agora.<small>Radar, raios e alertas continuam. Toque em "Atualizar" daqui a pouco.</small>'; return; }
+  lastWeather=d;
+  for(const fn of [renderNow,renderChart,renderHours,renderDays,checkRain]){ try{ fn(d); }catch(e){ console.warn(fn.name,e); } }
+  $('updated').textContent=`Atualizado às ${hm(new Date())}`+(reserva?' · previsão de reserva':'');
+}
+const DIRS=['N','NE','L','SE','S','SO','O','NO'];
+const uvTxt=v=>v<3?'baixo':v<6?'moderado':v<8?'alto':v<11?'muito alto':'extremo';
 function renderNow(d){
-  const cur=d.current, [cond,emoji]=desc(cur.weather_code);
-  $('curTemp').textContent=Math.round(cur.temperature_2m);
-  $('curCond').textContent=cond; $('curEmoji').textContent=emoji;
-  $('curLoc').textContent=placeLabel||`${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)}`;
-
-  // horas
-  const now=new Date(), times=d.hourly.time.map(t=>new Date(t));
-  let s=times.findIndex(t=>t>=now); if(s<0)s=0;
+  const c=d.current,[cond,emo]=desc(c.weather_code);
+  $('curTemp').textContent=Math.round(c.temperature_2m); $('curFeels').textContent=`Sensação ${Math.round(c.apparent_temperature)}°`;
+  $('curCond').textContent=cond; $('curEmoji').textContent=(c.is_day===0&&c.weather_code<=1)?'🌙':emo;
+  $('mUmid').textContent=`${c.relative_humidity_2m}%`;
+  $('mVento').textContent=`${Math.round(c.wind_speed_10m)} km/h`; $('mRaj').textContent=`${DIRS[Math.round((c.wind_direction_10m||0)/45)%8]} · rajadas ${Math.round(c.wind_gusts_10m)}`;
+  $('mUv').textContent=(c.uv_index??0).toFixed(1); $('mUvTxt').textContent=uvTxt(c.uv_index||0);
+  $('mPres').textContent=`${Math.round(c.pressure_msl)} hPa`; $('mNuv').textContent=`${c.cloud_cover}%`;
+  $('mChuva').textContent=`${(d.daily.precipitation_sum[0]||0).toFixed(1)} mm`;
+  $('sunrise').textContent='🌅 Nascer '+d.daily.sunrise[0].slice(11,16); $('sunset').textContent='🌇 Pôr '+d.daily.sunset[0].slice(11,16);
+}
+function renderChart(d){
+  const t=d.minutely_15.time.map(x=>new Date(x)), now=new Date(); let s=t.findIndex(x=>x>=now); if(s<0)s=0;
+  const sl=[]; for(let i=s;i<s+8&&i<t.length;i++) sl.push({t:t[i],mm:d.minutely_15.precipitation[i]??0});
+  const max=Math.max(.5,...sl.map(x=>x.mm)), ch=$('rainChart'); ch.innerHTML='';
+  sl.forEach((x,k)=>{const b=document.createElement('div');b.className='bar';b.innerHTML=`<div class="fill ${x.mm>=.1?'wet':''}" style="height:${Math.round(x.mm/max*100)}%"></div><div class="lab">${k%2===0?hm(x.t):''}</div>`;ch.appendChild(b);});
+  const tot=sl.reduce((a,b)=>a+b.mm,0), m=$('chartMsg');
+  if(tot<.1){m.textContent='Nenhuma chuva prevista nas próximas 2 horas.';m.className='chart-msg';}
+  else if(!sl.some(x=>x.mm>=.1)){m.textContent=`Possível garoa fraca nas próximas 2 horas (${tot.toFixed(1)} mm).`;m.className='chart-msg';}
+  else{const f=sl.find(x=>x.mm>=.1)||sl.find(x=>x.mm>0)||sl[0],mn=Math.max(0,Math.round((f.t-now)/60000));m.textContent=`Chuva ${mn<=5?'em instantes':'em cerca de '+mn+' min'} — até ${tot.toFixed(1)} mm.`;m.className='chart-msg rain';}
+}
+function renderHours(d){
+  const now=new Date(), t=d.hourly.time.map(x=>new Date(x)); let s=t.findIndex(x=>x>=now)-1; if(s<0)s=0;
   const hc=$('hours'); hc.innerHTML='';
-  for(let i=s;i<s+10&&i<times.length;i++){
-    const prob=d.hourly.precipitation_probability[i]??0, [,he]=desc(d.hourly.weather_code[i]);
-    const el=document.createElement('div'); el.className='hour'+(prob>=50?' wet':'');
-    el.innerHTML=`<div class="h">${times[i].getHours().toString().padStart(2,'0')}h</div><div class="e">${he}</div>`
-      +`<div class="t">${Math.round(d.hourly.temperature_2m[i])}°</div><div class="p ${prob>=30?'on':''}">${prob}%</div>`;
+  for(let i=s;i<s+12&&i<t.length;i++){
+    const p=d.hourly.precipitation_probability[i]??0, code=d.hourly.weather_code[i], [,e]=desc(code);
+    const el=document.createElement('div'); el.className='hour'+(p>=50?' wet':'');
+    el.innerHTML=`<div class="h">${i===s?'Agora':pad(t[i].getHours())+'h'}</div><div class="e">${e}</div><div class="t">${Math.round(d.hourly.temperature_2m[i])}°</div><div class="p ${p>=30?'on':''}">${code>=95?'⚡':'💧'}${p}%</div>`;
     hc.appendChild(el);
   }
 }
-
-// Analisa a chuva nos próximos 30-60 min e decide o alerta/alarme
-function checkAlarm(d){
-  const cur=d.current, box=$('alertBox'); box.className='alert';
-  const rainingNow=(cur.precipitation??0)>=0.1;
-
-  let soonRain=false, soonMin=null, maxP=0;
-  if(d.minutely_15){
-    const t=d.minutely_15.time.map(x=>new Date(x));
-    const now=new Date();
-    for(let i=0;i<t.length;i++){
-      if(t[i]<now) continue;
-      const mm=d.minutely_15.precipitation[i]??0;
-      const diff=Math.round((t[i]-now)/60000);
-      if(diff>60) break;
-      if(mm>maxP) maxP=mm;
-      if(!soonRain && mm>=0.1){ soonRain=true; soonMin=diff; }
-    }
-  }
-
-  if(rainingNow){
-    box.classList.add('now'); $('alertEmoji').textContent='🌧️';
-    $('alertText').innerHTML='Está chovendo agora na sua região.<small>Veja no radar onde está mais forte.</small>';
-    fireAlarm('Está chovendo agora!');
-  } else if(soonRain){
-    box.classList.add('soon'); $('alertEmoji').textContent='☔';
-    const when=soonMin<=5?'em instantes':`em cerca de ${soonMin} min`;
-    $('alertText').innerHTML=`Chuva chegando ${when}.<small>Acompanhe no radar abaixo.</small>`;
-    fireAlarm(`Chuva chegando ${when}!`);
-    notify('Alerta de chuva', `Chuva chegando ${when} em ${placeLabel||'sua região'}.`);
-  } else {
-    box.classList.add('dry'); $('alertEmoji').textContent='✅';
-    $('alertText').innerHTML=`Sem chuva por perto.<small>Nenhuma chuva prevista na próxima hora.</small>`;
-    stopFiring();
-  }
+function renderDays(d){
+  const nomes=['dom','seg','ter','qua','qui','sex','sáb'], dc=$('days'); dc.innerHTML='';
+  d.daily.time.forEach((day,i)=>{
+    const dt=new Date(day+'T12:00'), [,e]=desc(d.daily.weather_code[i]), p=d.daily.precipitation_probability_max[i]??0, mm=d.daily.precipitation_sum[i]??0;
+    const el=document.createElement('div'); el.className='day';
+    el.innerHTML=`<div class="dn">${i===0?'Hoje':i===1?'Amanhã':nomes[dt.getDay()]}</div><div class="de">${d.daily.weather_code[i]>=95?'⛈️':e}</div>
+      <div class="dr">${p>0?`<b>💧${p}%</b> · ${mm.toFixed(1)} mm`:'sem chuva'} · UV ${Math.round(d.daily.uv_index_max[i]||0)}</div>
+      <div class="dt"><b>${Math.round(d.daily.temperature_2m_max[i])}°</b> <span class="mn">${Math.round(d.daily.temperature_2m_min[i])}°</span></div>`;
+    dc.appendChild(el);
+  });
+}
+function checkRain(d){
+  const box=$('alertBox'); box.className='alert';
+  const chov=(d.current.precipitation??0)>=.1; let soon=null;
+  const t=d.minutely_15.time.map(x=>new Date(x)), now=new Date();
+  for(let i=0;i<t.length;i++){ const diff=(t[i]-now)/60000; if(diff<-10||diff>60) continue; if((d.minutely_15.precipitation[i]??0)>=.1){soon=Math.max(0,Math.round(diff));break;} }
+  const trov=d.hourly.weather_code.slice(0,6).some(c=>c>=95);
+  if(chov){box.classList.add('now');$('alertEmoji').textContent='🌧️';$('alertText').innerHTML='Está chovendo agora.<small>Veja no radar onde está mais forte.</small>';fireAlarm('Está chovendo agora!');}
+  else if(soon!==null){const w=soon<=5?'em instantes':`em cerca de ${soon} min`;box.classList.add('soon');$('alertEmoji').textContent='☔';$('alertText').innerHTML=`Chuva chegando ${w}.<small>Acompanhe no radar.</small>`;fireAlarm(`Chuva chegando ${w}!`);}
+  else if(trov){box.classList.add('soon');$('alertEmoji').textContent='⛈️';$('alertText').innerHTML='Risco de tempestade com raios nas próximas horas.<small>Fique atento ao radar e aos raios no mapa.</small>';stopFiring();}
+  else{box.classList.add('dry');$('alertEmoji').textContent='✅';$('alertText').innerHTML='Sem chuva por perto.<small>Nenhuma chuva prevista na próxima hora.</small>';stopFiring();}
 }
 
-/* ---------- Som do alarme ---------- */
-function armAlarm(){
-  try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-    // beep curtinho de confirmação
-    beepOnce(880,0.12);
-  }catch(e){}
-  unlockAlarm();
-  alarmArmed=true;
-  $('alarmBtn').textContent='Ativado';
-  $('alarmBtn').classList.add('ghost');
-  $('alarmDesc').textContent='Alarme ligado. Deixe esta tela aberta.';
-  try{ localStorage.setItem('ac_alarm','1'); }catch(e){}
-  if(coords) loadWeather();
-}
-function beepOnce(freq,dur){
-  if(!audioCtx) return;
-  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-  o.type='square'; o.frequency.value=freq; o.connect(g); g.connect(audioCtx.destination);
-  g.gain.setValueAtTime(0.0001,audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.3,audioCtx.currentTime+0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
-  o.start(); o.stop(audioCtx.currentTime+dur+0.02);
-}
-/* Alarme alto: gera um arquivo WAV de sirene e toca pelo volume de mídia */
-let beepAudio=null;
-function getBeep(){
-  if(beepAudio) return beepAudio;
-  const sr=22050, dur=1.0, n=Math.floor(sr*dur);
-  const buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
-  const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
-  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt ');
-  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
-  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
-  w(36,'data'); v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){
-    const t=i/sr;
-    let f=0;
-    if(t<0.22) f=1046; else if(t>=0.28&&t<0.50) f=784; else if(t>=0.56&&t<0.78) f=1046;
-    const s=f? (Math.sin(2*Math.PI*f*t)>0?0.85:-0.85) : 0;
-    v.setInt16(44+i*2, s*32767, true);
-  }
-  beepAudio=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
-  beepAudio.volume=1;
-  return beepAudio;
-}
-function playBeep(){
-  try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
-  if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
-}
-// ALARME ÚNICO: sirene + voz de IA + sirene num só arquivo, tocado por um só player.
-// Assim nada toca por cima da voz e o Android não pausa um som para tocar outro.
+/* ---------- Alarme (um arquivo só: sirene + voz + sirene) ---------- */
 const ALARM_URL='alarme.wav?v=5';
 let alarmAudio=null, alarmSrc=ALARM_URL, unlockP=null;
-fetch(ALARM_URL).then(r=>r.ok?r.blob():null).then(b=>{ if(b&&!alarmAudio) alarmSrc=URL.createObjectURL(b); }).catch(()=>{});
-function getAlarm(){
-  if(!alarmAudio){ alarmAudio=new Audio(alarmSrc); alarmAudio.preload='auto'; }
-  return alarmAudio;
+fetch(ALARM_URL).then(r=>r.ok?r.blob():null).then(b=>{if(b&&!alarmAudio) alarmSrc=URL.createObjectURL(b);}).catch(()=>{});
+function getAlarm(){ if(!alarmAudio){alarmAudio=new Audio(alarmSrc);alarmAudio.preload='auto';} return alarmAudio; }
+function unlockAlarm(){ try{const a=getAlarm();a.muted=true;unlockP=a.play().then(()=>{a.pause();a.currentTime=0;}).catch(()=>{}).finally(()=>{a.muted=false;unlockP=null;});}catch(e){} }
+function playAlarm(){ const go=()=>{try{const a=getAlarm();a.muted=false;a.volume=1;a.pause();a.currentTime=0;a.play().catch(()=>{});}catch(e){}}; if(unlockP) unlockP.then(go); else go(); if(navigator.vibrate) navigator.vibrate([400,150,400,150,400,150,400]); }
+function stopAlarmSound(){ try{ if(alarmAudio){alarmAudio.pause();alarmAudio.currentTime=0;} }catch(e){} }
+function armAlarm(){
+  unlockAlarm(); alarmArmed=true;
+  $('alarmBtn').textContent='Ativado'; $('alarmBtn').classList.add('ghost'); $('alarmDesc').textContent='Alarme ligado. Deixe esta tela aberta.'; $('alarmDesc').classList.add('ok-txt');
+  try{localStorage.setItem('ac_alarm','1');}catch(e){}
+  if(lastWeather) checkRain(lastWeather);
 }
-function unlockAlarm(){
-  // toca mudo dentro de um toque para liberar o som do alarme automático depois
-  try{
-    const a=getAlarm(); a.muted=true;
-    unlockP=a.play().then(()=>{ a.pause(); a.currentTime=0; }).catch(()=>{}).finally(()=>{ a.muted=false; unlockP=null; });
-  }catch(e){}
-}
-function playAlarm(){
-  const go=()=>{ try{ const a=getAlarm(); a.muted=false; a.volume=1; a.pause(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){} };
-  if(unlockP) unlockP.then(go); else go();   // nunca deixa o desbloqueio cortar o alarme
-  if(navigator.vibrate) navigator.vibrate([400,150,400,150,400,150,400]);
-}
-function stopAlarmSound(){ try{ if(alarmAudio){ alarmAudio.pause(); alarmAudio.currentTime=0; } }catch(e){} }
-
 function fireAlarm(label){
-  if(!alarmArmed || alarmFiring) return;
-  alarmFiring=true;
-  $('alarmCard').classList.add('alarm-firing');
-  $('alarmDesc').textContent=label;
-  $('alarmBtn').textContent='Parar';
-  $('alarmBtn').classList.remove('ghost');
-  $('alarmBtn').classList.add('danger');
-  // sirene + voz + sirene (um arquivo só), repetindo a cada 9 s
-  playAlarm();
-  beepTimer=setInterval(playAlarm, 9000);
-  notify('⚠️ Chuva chegando', label);
+  if(!alarmArmed||alarmFiring) return; alarmFiring=true;
+  $('alarmCard').classList.add('alarm-firing'); $('alarmDesc').textContent=label; $('alarmDesc').classList.remove('ok-txt');
+  $('alarmBtn').textContent='Parar'; $('alarmBtn').classList.remove('ghost'); $('alarmBtn').classList.add('danger');
+  playAlarm(); beepTimer=setInterval(playAlarm,9000); notify('⚠️ Alerta de Chuva',label);
 }
 function stopFiring(){
-  if(!alarmFiring) return;
-  alarmFiring=false;
-  if(beepTimer){ clearInterval(beepTimer); beepTimer=null; }
-  if(voiceTimer){ clearInterval(voiceTimer); voiceTimer=null; }
-  stopAlarmSound();
-  $('alarmCard').classList.remove('alarm-firing');
-  $('alarmBtn').classList.remove('danger');
-  $('alarmBtn').textContent=alarmArmed?'Ativado':'Ativar';
-  if(alarmArmed) $('alarmBtn').classList.add('ghost');
-  $('alarmDesc').textContent=alarmArmed?'Alarme ligado. Deixe esta tela aberta.':'Apita quando a chuva estiver chegando perto de você.';
+  if(!alarmFiring) return; alarmFiring=false; if(beepTimer){clearInterval(beepTimer);beepTimer=null;} stopAlarmSound();
+  $('alarmCard').classList.remove('alarm-firing'); $('alarmBtn').classList.remove('danger'); $('alarmBtn').textContent=alarmArmed?'Ativado':'Ativar';
+  if(alarmArmed){$('alarmBtn').classList.add('ghost');$('alarmDesc').textContent='Alarme ligado. Deixe esta tela aberta.';$('alarmDesc').classList.add('ok-txt');}
 }
-function notify(title,body){
-  if(!('Notification' in window)) return;
-  if(Notification.permission==='granted'){ try{ new Notification(title,{body}); }catch(e){} }
-}
+function notify(t,b){ if(!('Notification' in window)||Notification.permission!=='granted') return; navigator.serviceWorker?.ready.then(r=>r.showNotification(t,{body:b,icon:'icon-192.png',vibrate:[300,150,300]})).catch(()=>{try{new Notification(t,{body:b});}catch(e){}}); }
 
-/* ---------- Atualização automática ---------- */
-setInterval(()=>{ if(coords){ loadWeather(); loadRadar(); } }, 5*60*1000);
+/* ---------- Push com app fechado ---------- */
+function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); const p=s+'='.repeat((4-s.length%4)%4); const r=atob(p); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
+async function ativarPush(silencioso){
+  const d=$('pushDesc');
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){ d.textContent='Este navegador não aceita avisos com app fechado. Use o Chrome e instale o app.'; return; }
+    const perm=Notification.permission==='granted'?'granted':(silencioso?'default':await Notification.requestPermission());
+    if(perm!=='granted'){ if(!silencioso) d.textContent='Permissão negada. Libere as notificações do site nas configurações do Chrome.'; return; }
+    if(!silencioso) d.textContent='Ativando…';
+    const reg=await navigator.serviceWorker.ready;
+    const pub=(await (await fetch(DADOS+'vapid_public.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub && localStorage.getItem('ac_vapid')!==pub){ await sub.unsubscribe(); sub=null; }
+    const nova=!sub;
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)});
+    if(nova||!silencioso) await fetch('https://ntfy.sh/'+SUBS_TOPIC,{method:'POST',body:JSON.stringify({sub:sub.toJSON(),chave:pub})});
+    localStorage.setItem('ac_vapid',pub); localStorage.setItem('ac_push','1');
+    $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost');
+    d.textContent='✅ Ativado neste celular. O vigia confere a cada 15 min. Desligue a economia de bateria do Chrome para não atrasar.'; d.classList.add('ok-txt');
+  }catch(e){ if(!silencioso) d.textContent='Não consegui ativar agora ('+(e.message||e)+'). Tente de novo.'; }
+}
 
 /* ---------- Botões ---------- */
-$('cityBtn').onclick=askCity;
-$('cityInput').addEventListener('keydown',e=>{ if(e.key==='Enter') askCity(); });
-$('locBtn').onclick=()=>{ try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{}); }catch(e){} getLocation(); };
-$('refreshBtn').onclick=()=>{ if(coords){ loadWeather(); loadRadar(); } };
-$('changeBtn').onclick=()=>{ stopAnim(); show('start'); };
-$('playBtn').onclick=()=>{ if(playing){ stopAnim(); playing=false; $('playBtn').textContent='▶'; } else { startAnim(); } };
-$('timeline').addEventListener('input',e=>{ stopAnim(); playing=false; $('playBtn').textContent='▶'; radarIdx=parseInt(e.target.value,10)||0; showFrame(radarIdx); });
-$('alarmBtn').onclick=()=>{ if(alarmFiring){ stopFiring(); } else if(!alarmArmed){ armAlarm(); } };
-
-/* ---------- Teste do alarme ---------- */
+$('cityBtn').onclick=askCity; $('cityInput').addEventListener('keydown',e=>{if(e.key==='Enter')askCity();});
+$('locBtn').onclick=getLocation; $('locChip').onclick=()=>{stopAnim();show('start');};
+$('refreshBtn').onclick=()=>{ if(coords) refreshAll(); };
+$('changeBtn').onclick=()=>{stopAnim();show('start');};
+$('playBtn').onclick=()=>{ if(playing){stopAnim();playing=false;$('playBtn').textContent='▶';} else startAnim(); };
+$('timeline').addEventListener('input',e=>{stopAnim();playing=false;$('playBtn').textContent='▶';radarIdx=parseInt(e.target.value,10)||0;showFrame(radarIdx);});
+document.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{ const l=b.dataset.l; layersOn[l]=!layersOn[l]; localStorage.setItem('ac_layers',JSON.stringify(layersOn)); b.classList.toggle('on',layersOn[l]); toggleLayer(l); });
+$('alarmBtn').onclick=()=>{ if(alarmFiring) stopFiring(); else if(!alarmArmed) armAlarm(); };
 $('testBtn').onclick=()=>{
-  try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-  }catch(e){}
-  playAlarm();                      // sirene + voz + sirene, sem nada por cima
-  const card=$('alarmCard'); card.classList.add('alarm-firing');
+  playAlarm(); const card=$('alarmCard'); card.classList.add('alarm-firing');
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
-  setTimeout(()=>{ card.classList.remove('alarm-firing'); $('alarmDesc').textContent=old; },7500);
-  notify('🔔 Teste do alarme','É esse aviso que você vai receber quando a chuva chegar.');
+  setTimeout(()=>{card.classList.remove('alarm-firing');$('alarmDesc').textContent=old;},7500);
 };
+$('pushBtn').onclick=()=>ativarPush(false);
+$('bannerPlay').onclick=()=>{ playAlarm(); $('pushBanner').classList.add('hidden'); };
 
-/* ---------- Botão Instalar app ---------- */
+/* ---------- Instalar app ---------- */
 let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; });
-$('installBtn').onclick=async()=>{
-  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; }
-  else { alert('Para instalar:\n\n1. Abra este site no Chrome (não dentro de outro app).\n2. Toque no menu ⋮ no canto superior direito.\n3. Escolha "Instalar app" ou "Adicionar à tela inicial".\n\nSe não aparecer, role o menu — às vezes fica mais abaixo.'); }
-};
-window.addEventListener('appinstalled',()=>{ $('installBtn').classList.add('hidden'); });
-// se já estiver aberto como app instalado, esconde o botão
-if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){ $('installBtn').classList.add('hidden'); }
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;});
+$('installBtn').onclick=async()=>{ if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;} else alert('Para instalar:\n\n1. Abra este site no Chrome.\n2. Toque no menu ⋮.\n3. Escolha "Instalar app" ou "Adicionar à tela inicial".'); };
+window.addEventListener('appinstalled',()=>$('installBtn').classList.add('hidden'));
+if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) $('installBtn').classList.add('hidden');
 
-/* ---------- Service Worker (PWA) ---------- */
+/* ---------- Service worker, push e atualização ---------- */
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+  navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data&&ev.data.tipo==='alerta'){ if(alarmArmed) fireAlarm(ev.data.texto||'Alerta recebido'); refreshAll(); } });
 }
+if(new URLSearchParams(location.search).get('alerta')) $('pushBanner').classList.remove('hidden');
+setInterval(()=>{ if(coords) refreshAll(); },5*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&coords) refreshAll(); });
 
-/* ---------- Carrega última localização ---------- */
-try{
-  const saved=JSON.parse(localStorage.getItem('ac_loc'));
-  if(saved&&saved.lat){ start(saved.lat, saved.lon, saved.label); }
-}catch(e){}
+/* ---------- Início ---------- */
+try{ const s=JSON.parse(localStorage.getItem('ac_loc')); if(s&&s.lat) start(s.lat,s.lon,s.label); }catch(e){}
+if(localStorage.getItem('ac_push')==='1'){ $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost'); ativarPush(true); }
 </script>
 </body>
 </html>
