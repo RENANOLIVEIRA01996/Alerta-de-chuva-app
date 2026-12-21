@@ -2,7 +2,7 @@ name: Vigia de Chuva
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # a cada 15 minutos
+    - cron: '7,22,37,52 * * * *'   # a cada 15 min, fora dos horarios cheios
   workflow_dispatch:
     inputs:
       teste:

@@ -222,7 +222,7 @@
   <div class="foot">
     Radar <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Previsão <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
     Alertas <a href="https://alertas2.inmet.gov.br" target="_blank" rel="noopener">INMET</a> · Raios NOAA GOES GLM · Satélite NASA GIBS · Mapa © OpenStreetMap<br>
-    <span style="opacity:.6">versão 21/12 (v9) · profissional</span>
+    <span style="opacity:.6">versão 21/12 (v10) · profissional</span>
   </div>
 </main>
 
@@ -551,7 +551,7 @@ async function ativarPush(silencioso){
     $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost');
     const ok=await entregarSub(sub,pub);
     if(ok){ localStorage.removeItem('ac_push_pend'); if(!silencioso){ d.textContent='✅ Ativado neste celular. O vigia confere a cada 15 min. Desligue a economia de bateria do Chrome para o app não atrasar os avisos.'; d.classList.add('ok-txt'); } }
-    else{ localStorage.setItem('ac_push_pend','1'); if(!silencioso){ d.textContent='Sua rede está bloqueando o aviso aqui pelo navegador. Caminho garantido: instale o app ntfy e inscreva no tópico chuva-morungaba-3ae2d10e28 — o mesmo vigia avisa por lá.'; } }
+    else{ localStorage.setItem('ac_push_pend','1'); if(!silencioso){ d.textContent='Não consegui registrar este celular no vigia. Use o app ntfy, inscrito no tópico chuva-morungaba-3ae2d10e28: os avisos saem por lá também.'; } }
   }catch(e){ if(!silencioso) d.textContent='Não consegui ativar ('+(e.message||e)+'). Toque em Ativar de novo.'; }
 }
 async function entregaPendente(){
