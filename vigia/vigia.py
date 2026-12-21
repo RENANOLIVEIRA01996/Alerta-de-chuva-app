@@ -185,8 +185,15 @@ def raios():
     keys = [k for k in keys if _inicio_arquivo(k) >= limite]
     log(f"raios: {len(keys)} arquivos GLM ({bucket})")
 
-    def ler(k):
-        dados = get(f"https://{bucket}.s3.amazonaws.com/{k}", timeout=40, raw=True)
+    def baixar(k):
+        try:
+            return k, get(f"https://{bucket}.s3.amazonaws.com/{k}", timeout=40, raw=True)
+        except Exception as e:
+            log("falha ao baixar", k, e)
+            return k, None
+
+    def ler(k, dados):
+        # a biblioteca HDF5 nao aceita leituras simultaneas: le um arquivo por vez
         ds = netCDF4.Dataset("glm.nc", memory=dados)
         try:
             la = ds.variables["flash_lat"][:]
@@ -196,9 +203,19 @@ def raios():
         t0 = _inicio_arquivo(k)
         return [(float(a), float(b), t0) for a, b in zip(la, lo)]
 
+    with ThreadPoolExecutor(16) as ex:      # so o download e paralelo
+        baixados = list(ex.map(baixar, keys))
+
     pontos = []
-    with ThreadPoolExecutor(16) as ex:
-        for lst in ex.map(ler, keys):
+    for k, dados in baixados:
+        if not dados:
+            continue
+        try:
+            lst = ler(k, dados)
+        except Exception as e:
+            log("falha ao ler", k, e)
+            continue
+        if True:
             for la, lo, t0 in lst:
                 if abs(la - LAT) > 3.5 or abs(lo - LON) > 3.5:
                     continue
