@@ -179,12 +179,11 @@
   <div class="foot">
     Radar por <a href="https://www.rainviewer.com" target="_blank" rel="noopener" style="color:var(--accent)">RainViewer</a> · Clima por <a href="https://open-meteo.com" target="_blank" rel="noopener" style="color:var(--accent)">Open-Meteo</a> · Mapa © OpenStreetMap/CARTO.<br>
     Deixe aberto para o alarme funcionar. Adicione à tela inicial para usar como app.<br>
-    <span style="opacity:.6">versão 21/12 (v4) · voz embutida + radar</span>
+    <span style="opacity:.6">versão 21/12 (v5) · alarme único com voz</span>
   </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="voz.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let coords=null, placeLabel='', map=null, userMarker=null, radiusCircle=null;
@@ -398,7 +397,7 @@ function armAlarm(){
     // beep curtinho de confirmação
     beepOnce(880,0.12);
   }catch(e){}
-  unlockVoice();
+  unlockAlarm();
   alarmArmed=true;
   $('alarmBtn').textContent='Ativado';
   $('alarmBtn').classList.add('ghost');
@@ -441,31 +440,28 @@ function playBeep(){
   try{ const a=getBeep(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
   if(navigator.vibrate) navigator.vibrate([400,150,400,150,400]);
 }
-// Voz de IA gravada como arquivo de áudio (não depende do leitor de voz do celular)
-let voiceAudio=null;
-function b64ToBlob(b64, type){
-  const bin=atob(b64), len=bin.length, arr=new Uint8Array(len);
-  for(let i=0;i<len;i++) arr[i]=bin.charCodeAt(i);
-  return new Blob([arr],{type});
+// ALARME ÚNICO: sirene + voz de IA + sirene num só arquivo, tocado por um só player.
+// Assim nada toca por cima da voz e o Android não pausa um som para tocar outro.
+const ALARM_URL='alarme.wav?v=5';
+let alarmAudio=null, alarmSrc=ALARM_URL, unlockP=null;
+fetch(ALARM_URL).then(r=>r.ok?r.blob():null).then(b=>{ if(b&&!alarmAudio) alarmSrc=URL.createObjectURL(b); }).catch(()=>{});
+function getAlarm(){
+  if(!alarmAudio){ alarmAudio=new Audio(alarmSrc); alarmAudio.preload='auto'; }
+  return alarmAudio;
 }
-function getVoice(){
-  if(!voiceAudio){
-    let src=window.VOICE_DATA||'alerta.mp3';
-    // converte o data URI em blob (mesmo caminho do bip, que funciona no Android)
-    if(src.indexOf('data:')===0){
-      try{ src=URL.createObjectURL(b64ToBlob(src.split(',')[1],'audio/mpeg')); }catch(e){ src='alerta.mp3'; }
-    }
-    voiceAudio=new Audio(src); voiceAudio.preload='auto'; voiceAudio.volume=1;
-  }
-  return voiceAudio;
+function unlockAlarm(){
+  // toca mudo dentro de um toque para liberar o som do alarme automático depois
+  try{
+    const a=getAlarm(); a.muted=true;
+    unlockP=a.play().then(()=>{ a.pause(); a.currentTime=0; }).catch(()=>{}).finally(()=>{ a.muted=false; unlockP=null; });
+  }catch(e){}
 }
-function unlockVoice(){
-  // tocado mudo dentro de um toque para liberar o áudio depois (mesmo com alarme automático)
-  try{ const a=getVoice(); a.muted=true; a.play().then(()=>{ a.pause(); a.currentTime=0; a.muted=false; }).catch(()=>{ a.muted=false; }); }catch(e){}
+function playAlarm(){
+  const go=()=>{ try{ const a=getAlarm(); a.muted=false; a.volume=1; a.pause(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){} };
+  if(unlockP) unlockP.then(go); else go();   // nunca deixa o desbloqueio cortar o alarme
+  if(navigator.vibrate) navigator.vibrate([400,150,400,150,400,150,400]);
 }
-function speak(){
-  try{ const a=getVoice(); a.muted=false; a.volume=1; a.pause(); a.currentTime=0; a.play().catch(()=>{}); }catch(e){}
-}
+function stopAlarmSound(){ try{ if(alarmAudio){ alarmAudio.pause(); alarmAudio.currentTime=0; } }catch(e){} }
 
 function fireAlarm(label){
   if(!alarmArmed || alarmFiring) return;
@@ -475,11 +471,9 @@ function fireAlarm(label){
   $('alarmBtn').textContent='Parar';
   $('alarmBtn').classList.remove('ghost');
   $('alarmBtn').classList.add('danger');
-  // voz primeiro, depois apito repetido
-  speak();
-  setTimeout(()=>playBeep(), 4000);
-  beepTimer=setInterval(playBeep, 2000);
-  voiceTimer=setInterval(()=>speak(), 15000);
+  // sirene + voz + sirene (um arquivo só), repetindo a cada 9 s
+  playAlarm();
+  beepTimer=setInterval(playAlarm, 9000);
   notify('⚠️ Chuva chegando', label);
 }
 function stopFiring(){
@@ -487,7 +481,7 @@ function stopFiring(){
   alarmFiring=false;
   if(beepTimer){ clearInterval(beepTimer); beepTimer=null; }
   if(voiceTimer){ clearInterval(voiceTimer); voiceTimer=null; }
-  try{ if(voiceAudio){ voiceAudio.pause(); voiceAudio.currentTime=0; } }catch(e){}
+  stopAlarmSound();
   $('alarmCard').classList.remove('alarm-firing');
   $('alarmBtn').classList.remove('danger');
   $('alarmBtn').textContent=alarmArmed?'Ativado':'Ativar';
@@ -518,13 +512,10 @@ $('testBtn').onclick=()=>{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended') audioCtx.resume();
   }catch(e){}
-  speak();                          // voz direto no toque (já desbloqueia o áudio)
-  let n=0;
-  setTimeout(()=>playBeep(), 4000); // apito depois da voz terminar
-  const t=setInterval(()=>{ n++; if(n>=3){ clearInterval(t); return; } playBeep(); },1500);
+  playAlarm();                      // sirene + voz + sirene, sem nada por cima
   const card=$('alarmCard'); card.classList.add('alarm-firing');
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
-  setTimeout(()=>{ card.classList.remove('alarm-firing'); $('alarmDesc').textContent=old; },5500);
+  setTimeout(()=>{ card.classList.remove('alarm-firing'); $('alarmDesc').textContent=old; },7500);
   notify('🔔 Teste do alarme','É esse aviso que você vai receber quando a chuva chegar.');
 };
 
