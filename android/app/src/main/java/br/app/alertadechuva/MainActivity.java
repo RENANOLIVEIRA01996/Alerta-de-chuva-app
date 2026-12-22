@@ -16,7 +16,7 @@ import java.util.*;
 public class MainActivity extends Activity {
   static final String SITE = "https://renanoliveira01996.github.io/Alerta-de-chuva-app/?app=1";
   static volatile boolean visivel;
-  TextView estado; Button noite; boolean instalando; LinearLayout pendencias; WebView web; final Handler h = new Handler(Looper.getMainLooper());
+  TextView estado; boolean instalando; LinearLayout pendencias; WebView web; final Handler h = new Handler(Looper.getMainLooper());
   final Runnable tick = new Runnable() { public void run() { atualizar(); h.postDelayed(this, 2000); } };
 
   int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -34,8 +34,8 @@ public class MainActivity extends Activity {
     estado = new TextView(this); estado.setTextColor(Color.WHITE); estado.setTextSize(15); topo.addView(estado);
     pendencias = new LinearLayout(this); pendencias.setOrientation(LinearLayout.VERTICAL); topo.addView(pendencias);
     LinearLayout linha = new LinearLayout(this);
-    Button t = botao("Testar alerta", 0xFF1B2D47, 0xFF6CCBF5, v -> testar()); noite = botao("", 0xFF1B2D47, 0xFF6CCBF5, v -> modoNoite());
-    for (Button b : new Button[]{t, noite}) { LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(48), 1); l.topMargin = dp(8); if (b == noite) l.leftMargin = dp(8); b.setPadding(dp(4), 0, dp(4), 0); b.setTextSize(14); linha.addView(b, l); }
+    Button t = botao("Testar alerta", 0xFF1B2D47, 0xFF6CCBF5, v -> testar()); Button aj = botao("⚙️ Ajustes", 0xFF1B2D47, 0xFF6CCBF5, v -> startActivity(new Intent(this, AjustesActivity.class)));
+    for (Button b : new Button[]{t, aj}) { LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(48), 1); l.topMargin = dp(8); if (b == aj) l.leftMargin = dp(8); b.setPadding(dp(4), 0, dp(4), 0); b.setTextSize(14); linha.addView(b, l); }
     topo.addView(linha);
     raiz.addView(topo);
     web = new WebView(this); web.setBackgroundColor(0xFF0B1626);
@@ -70,23 +70,13 @@ public class MainActivity extends Activity {
     try { startActivity(new Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")); } catch (Exception e) { info(); }
   }
   void testar() {
-    new AlertDialog.Builder(this).setTitle("Qual alerta testar?").setItems(new String[]{"Tempestade (sirene e voz)", "Chuva fraca (toque curto e voz)", "Raios (sirene e voz)"}, (d, i) -> {
+    new AlertDialog.Builder(this).setTitle("Qual alerta testar?").setItems(new String[]{"Chuva forte", "Chuva fraca", "Raios"}, (d, i) -> {
       VigiaService.agendar(this, new String[]{VigiaService.TESTE, VigiaService.TESTE_FRACA, VigiaService.TESTE_RAIO}[i], 15000);
       Toast.makeText(this, "Feche o app agora. Toca em 15 segundos.", Toast.LENGTH_LONG).show();
     }).show();
   }
   String versao() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return "?"; } }
   static String hm(int m) { return String.format(Locale.US, "%d:%02d", m / 60, m % 60); }
-  void modoNoite() {
-    SharedPreferences p = VigiaService.prefs(this); int[] h = {p.getInt("noiteIni", 1320), p.getInt("noiteFim", 360)};
-    LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(22), dp(8), dp(22), 0);
-    Switch s = new Switch(this); s.setText("Modo noite ligado"); s.setTextSize(16); s.setChecked(p.getBoolean("noite", true)); s.setMinHeight(dp(48)); l.addView(s);
-    TextView e = new TextView(this); e.setText("Nesse horário, chuva fraca só mostra a notificação. Tempestade e raios a até 5 km tocam sempre."); l.addView(e);
-    for (int k = 0; k < 2; k++) { final int i = k; String r = i == 0 ? "Começa às " : "Termina às "; Button b = botao(r + hm(h[i]), 0xFF1B2D47, 0xFF6CCBF5, null);
-      b.setOnClickListener(v -> new TimePickerDialog(this, (x, a, m) -> { h[i] = a * 60 + m; b.setText(r + hm(h[i])); }, h[i] / 60, h[i] % 60, true).show()); l.addView(b); }
-    new AlertDialog.Builder(this).setTitle("Modo noite").setView(l).setNegativeButton("Cancelar", null)
-        .setPositiveButton("Salvar", (d, w) -> { p.edit().putBoolean("noite", s.isChecked()).putInt("noiteIni", h[0]).putInt("noiteFim", h[1]).apply(); atualizar(); }).show();
-  }
   void permitirInstalar() { try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { info(); } }
   void instalarNova() {
     if (!getPackageManager().canRequestPackageInstalls()) { permitirInstalar(); return; }
@@ -95,7 +85,7 @@ public class MainActivity extends Activity {
   }
   void atualizar() {
     SharedPreferences p = VigiaService.prefs(this); long ok = p.getLong("ultimaOk", 0);
-    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + "Avisa com chuva a até 5 km · versão " + versao() + "\n" + p.getString("resumo", "Conferindo a chuva…"));
+    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + "Avisa com chuva a até " + new Ajustes(this).km() + " km · versão " + versao() + "\n" + p.getString("resumo", "Conferindo a chuva…"));
     List<Button> l = new ArrayList<>(); int am = 0xFFFFC94D, pr = 0xFF1A1300;
     if (!temAviso()) l.add(botao("Permitir notificações", am, pr, v -> info()));
     if (!temLocal()) l.add(botao("Permitir localização (usando Morungaba)", am, pr, v -> info()));
@@ -103,7 +93,6 @@ public class MainActivity extends Activity {
     if ("xiaomi redmi poco".contains(Build.MANUFACTURER.toLowerCase(Locale.ROOT)) && !p.getBoolean("autoVisto", false)) l.add(botao("Ligar início automático", am, pr, v -> autoInicio()));
     if (Atualizacao.disponivel(this)) l.add(botao("Atualizar para a versão " + p.getString("novaNome", "nova"), 0xFF4CC9F0, pr, v -> instalarNova()));
     else if (!getPackageManager().canRequestPackageInstalls()) l.add(botao("Permitir atualização automática", am, pr, v -> permitirInstalar()));
-    noite.setText(p.getBoolean("noite", true) ? "🌙 " + hm(p.getInt("noiteIni", 1320)) + " às " + hm(p.getInt("noiteFim", 360)) : "🌙 Modo noite: não");
     StringBuilder k = new StringBuilder(); for (Button b : l) k.append(b.getText());
     if (!k.toString().equals(pendencias.getTag())) { pendencias.setTag(k.toString()); pendencias.removeAllViews(); for (Button b : l) pendencias.addView(b); }
   }

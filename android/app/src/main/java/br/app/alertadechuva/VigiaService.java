@@ -38,7 +38,7 @@ public class VigiaService extends Service {
     NotificationManager n = getSystemService(NotificationManager.class);
     n.createNotificationChannel(new NotificationChannel("vigia", "Vigia ligado", NotificationManager.IMPORTANCE_LOW));
     n.createNotificationChannel(new NotificationChannel("avisos", "Avisos sem sirene", NotificationManager.IMPORTANCE_DEFAULT));
-    n.createNotificationChannel(new NotificationChannel("noite", "Chuva fraca no modo noite", NotificationManager.IMPORTANCE_LOW));
+    n.createNotificationChannel(new NotificationChannel("noite", "Horário de silêncio (sem som)", NotificationManager.IMPORTANCE_LOW));
     NotificationChannel s = new NotificationChannel("sirene", "Alerta com sirene e voz", NotificationManager.IMPORTANCE_HIGH);
     s.setSound(null, null); s.enableVibration(false); n.createNotificationChannel(s);   // o som e a vibracao saem do servico
   }
@@ -64,11 +64,16 @@ public class VigiaService extends Service {
     String a = i == null || i.getAction() == null ? CHECAR : i.getAction();
     Log.i(TAG, "acao=" + a);
     if (a.equals(PARAR)) pararSom();
-    else if (a.equals(TESTE)) alerta("🔔 Teste: tempestade", "Chuva forte a 5 km de você. Chega em cerca de 5 min.", 2, Arrays.asList("v_tempestade", "v_forte", "v_km_5", "v_min_5", "v_fique"));
-    else if (a.equals(TESTE_FRACA)) alerta("🔔 Teste: chuva fraca", "Chuva a 4 km de você. Chega em cerca de 5 min.", 1, Arrays.asList("v_fraca", "v_km_4", "v_min_5"));
-    else if (a.equals(TESTE_RAIO)) alerta("🔔 Teste: raios", "Raios a 3 km de você.", 2, Arrays.asList("v_raios", "v_km_3"));
+    else if (a.equals(TESTE)) testar("forte", "🔔 Teste: chuva forte", "Chuva forte a 5 km de você. Chega em cerca de 5 min.", "v_tempestade", "v_forte", "v_km_5", "v_min_5", "v_fique");
+    else if (a.equals(TESTE_FRACA)) testar("fraca", "🔔 Teste: chuva fraca", "Chuva a 4 km de você. Chega em cerca de 5 min.", "v_fraca", "v_km_4", "v_min_5");
+    else if (a.equals(TESTE_RAIO)) testar("raio", "🔔 Teste: raios", "Raios a 3 km de você.", "v_raios", "v_km_3");
     else {
       agendar(this, CHECAR, INTERVALO);
+      if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && i != null && i.hasExtra("ajuste")) {
+        SharedPreferences.Editor e = prefs(this).edit();
+        for (String x : i.getStringExtra("ajuste").split(",")) { String[] kv = x.split("="); if (kv[1].matches("true|false")) e.putBoolean(kv[0], kv[1].equals("true")); else e.putInt(kv[0], Integer.parseInt(kv[1])); }
+        e.commit();
+      }
       boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
       double[] forcado = debug && i != null && i.hasExtra("lat") ? new double[]{Double.parseDouble(i.getStringExtra("lat")), Double.parseDouble(i.getStringExtra("lon"))} : null;
       PowerManager.WakeLock w = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alertachuva:checar");
@@ -97,20 +102,19 @@ public class VigiaService extends Service {
     return new double[]{Double.parseDouble(p.getString("lat", "-22.87914")), Double.parseDouble(p.getString("lon", "-46.79575"))};
   }
 
-  /** Modo noite: chuva fraca nao faz barulho; tempestade, raio e perigo do INMET tocam sempre. */
-  static boolean noite(Context c) {
-    SharedPreferences p = prefs(c); if (!p.getBoolean("noite", true)) return false;
-    Calendar k = Calendar.getInstance(); int t = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE), i = p.getInt("noiteIni", 22 * 60), f = p.getInt("noiteFim", 6 * 60);
-    return i <= f ? t >= i && t < f : t >= i || t < f;
+  void testar(String tipo, String titulo, String texto, String... fala) {
+    int m = new Ajustes(this).modo(tipo);
+    if (m == 0) alerta(titulo, "Este tipo está desligado nos Ajustes.", 1, false, new ArrayList<>());
+    else alerta(titulo, texto, m, false, new ArrayList<>(Arrays.asList(fala)));
   }
 
   void checar(double[] forcado) {
-    SharedPreferences p = prefs(this); double[] l = forcado != null ? forcado : local(); long agora = System.currentTimeMillis();
+    SharedPreferences p = prefs(this); double[] l = forcado != null ? forcado : local(); long agora = System.currentTimeMillis(); Ajustes aj = new Ajustes(this);
     String resumo; Clima.Alerta c = null; Clima.Radar r = null; boolean temDado = false, prev = false;
     try {
-      r = Clima.radar(l[0], l[1]); c = Clima.decidir(r, agora); temDado = true;
+      r = Clima.radar(l[0], l[1]); c = Clima.decidir(r, agora, aj.km()); temDado = true;
       Log.i(TAG, "radar agora=" + r.agora + " antes=" + r.antes + " forte=" + r.forteAgora + " decisao=" + (c == null ? "nada" : c.texto()));
-      resumo = c != null ? c.texto() : r.agora < 999 ? "Chuva a " + Math.round(r.agora) + " km. Aviso quando chegar a 5 km." : "Sem chuva em até " + Clima.RAIO + " km.";
+      resumo = c != null ? c.texto() : r.agora < 999 ? "Chuva a " + Math.round(r.agora) + " km." + (r.agora > aj.km() ? " Aviso quando chegar a " + aj.km() + " km." : " Não está vindo para você.") : "Sem chuva em até " + Clima.RAIO + " km.";
     } catch (Exception e) {
       Log.w(TAG, "radar: " + e);
       try { prev = Clima.previsao(l[0], l[1]) >= 0.5; temDado = true; resumo = prev ? "Previsão de chuva para os próximos 45 minutos." : "Sem chuva prevista (radar fora do ar)."; }
@@ -118,7 +122,7 @@ public class VigiaService extends Service {
     }
     // raios: so consulta o satelite se ha chuva forte a ate 30 km, para economizar internet
     Raios.Resultado z = null;
-    if (temDado && (r == null || r.forteAgora <= 30)) try {
+    if (temDado && aj.modo("raio") > 0 && (r == null || r.forteAgora <= 30)) try {
       z = Raios.buscar(l[0], l[1], 12);
       Log.i(TAG, "raios perto=" + z.perto + " ate15=" + z.ate15 + " total=" + z.total + " arquivos=" + z.arquivos + " falhas=" + z.falhas);
       if (z.perto <= 80) resumo += " ⚡ Raio a " + Math.max(1, Math.round(z.perto)) + " km.";
@@ -126,20 +130,22 @@ public class VigiaService extends Service {
 
     boolean teste = forcado != null;
     int nivel = c == null ? 0 : c.forte ? 2 : 1, tocou = agora - p.getLong("ultimaChuva", 0) > 3600000L || teste ? 0 : p.getInt("nivelTocado", 0);
-    boolean raio = z != null && z.perto <= Clima.LIMITE && (teste || agora - p.getLong("ultimoRaio", 0) > 3600000L);
+    String tipo = nivel == 2 ? "forte" : "fraca";
+    int mChuva = nivel > tocou ? aj.modo(tipo) : 0;
+    int mRaio = z != null && z.perto <= aj.kmRaio() && (teste || agora - p.getLong("ultimoRaio", 0) > 3600000L) ? aj.modo("raio") : 0;
+    boolean calaChuva = mChuva > 0 && aj.calar(tipo), calaRaio = mRaio > 0 && aj.calar("raio");
+    int kmRaio = z == null ? 0 : (int) Math.max(1, Math.round(z.perto));
     List<String> fala = new ArrayList<>(); String texto = "";
-    if (nivel > tocou) { texto = c.texto(); fala.addAll(c.fala()); }
-    if (raio) { int km = (int) Math.max(1, Math.round(z.perto)); texto = (texto + " Raios a " + km + " km de você.").trim(); fala.add("v_raios"); fala.add("v_km_" + Math.min(35, km)); }
-    if (!fala.isEmpty()) {
-      boolean grave = raio || nivel == 2 && nivel > tocou;
-      if (grave) { if (nivel == 2) { fala.add(0, "v_tempestade"); fala.add("v_fique"); } alerta(raio && nivel <= tocou ? "⚡ Raios perto de você" : "⛈️ Alerta de tempestade", texto, 2, fala); }
-      else if (noite(this)) { alerta("🌧️ Chuva fraca vindo", texto, 0, fala); nivel = 0; }
-      else alerta("🌧️ Chuva vindo", texto, 1, fala);
-    }
+    // quem esta no horario de silencio vira notificacao sem som
+    int modo = Math.max(calaChuva ? Math.min(mChuva, 1) : mChuva, calaRaio ? Math.min(mRaio, 1) : mRaio);
+    if (mChuva > 0) { texto = c.texto(); if (mChuva > 1 && !calaChuva) { if (nivel == 2) fala.add("v_tempestade"); fala.addAll(c.fala()); } }
+    if (mRaio > 0) { texto = (texto + " Raios a " + kmRaio + " km de você.").trim(); if (mRaio > 1 && !calaRaio) { fala.add("v_raios"); fala.add("v_km_" + Math.min(35, kmRaio)); } }
+    if (fala.contains("v_tempestade")) fala.add("v_fique");
+    if (modo > 0) alerta(mChuva == 0 ? "⚡ Raios perto de você" : nivel == 2 ? "⛈️ Alerta de tempestade" : "🌧️ Chuva vindo", texto, modo, (mChuva == 0 || calaChuva) && (mRaio == 0 || calaRaio), fala);
     SharedPreferences.Editor e = p.edit().putString("resumo", hora() + " · " + resumo);
     if (!teste) {
       if (nivel > 0) e.putLong("ultimaChuva", agora);
-      e.putInt("nivelTocado", Math.max(tocou, nivel)); if (raio) e.putLong("ultimoRaio", agora);
+      e.putInt("nivelTocado", calaChuva ? tocou : Math.max(tocou, nivel)); if (mRaio > 0 && !calaRaio) e.putLong("ultimoRaio", agora);
     }
     if (temDado) e.putLong("ultimaOk", agora);
     e.commit();
@@ -147,10 +153,11 @@ public class VigiaService extends Service {
     try { avisosInmet(l); } catch (Exception x) { Log.w(TAG, "inmet: " + x); }
     getSystemService(NotificationManager.class).notify(1, fixa());
     Log.i(TAG, "fim da checagem: " + resumo);
-    if (fala.isEmpty()) Atualizacao.conferir(this, false);   // nunca atualiza durante um alerta
+    if (modo == 0) Atualizacao.conferir(this, false);   // nunca atualiza durante um alerta
   }
 
   void avisosInmet(double[] l) throws Exception {
+    Ajustes aj = new Ajustes(this);
     SharedPreferences p = prefs(this); Set<String> ja = p.getStringSet("inmet", new HashSet<>()), novo = new HashSet<>();
     SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US); f.setTimeZone(TimeZone.getTimeZone("America/Sao_Paulo")); String t = f.format(new Date());
     for (Clima.Aviso a : Clima.inmet(l[0], l[1])) {
@@ -158,39 +165,43 @@ public class VigiaService extends Service {
       boolean grave = vale && a.sev.contains("Perigo") && !a.sev.contains("Potencial");
       String k = a.id + (grave ? "!" : ""); novo.add(k); if (grave) novo.add(a.id);
       if (ja.contains(k)) continue;
+      int m = aj.modo("inmet"); if (m == 0) continue;
       String tit = "⚠️ INMET: " + a.evento + " (" + a.sev + ")";
-      getSystemService(NotificationManager.class).notify(a.id.hashCode(), new Notification.Builder(this, "avisos").setSmallIcon(R.drawable.ic_gota)
+      if (grave && m > 1 && !aj.calar("inmet")) alerta(tit, a.risco, m, false, new ArrayList<>(Arrays.asList("v_inmet", "v_fique")));
+      else getSystemService(NotificationManager.class).notify(a.id.hashCode(), new Notification.Builder(this, aj.calar("inmet") ? "noite" : "avisos").setSmallIcon(R.drawable.ic_gota)
           .setContentTitle(tit).setContentText(a.inicio + " até " + a.fim).setStyle(new Notification.BigTextStyle().bigText(a.inicio + " até " + a.fim + "\n" + a.risco)).setContentIntent(abrir()).setAutoCancel(true).build());
     }
     Log.i(TAG, "inmet avisos no local: " + novo.size());
     p.edit().putStringSet("inmet", novo).apply();
   }
 
-  /** nivel 0 = so notificacao, 1 = toque curto e voz, 2 = sirene e voz repetidas. */
-  void alerta(String titulo, String texto, int nivel, List<String> fala) {
-    Notification.Builder b = new Notification.Builder(this, nivel == 0 ? "noite" : "sirene").setSmallIcon(R.drawable.ic_gota)
+  /** Modos em Ajustes.MODOS. calado = notificacao sem nenhum som (horario de silencio). */
+  void alerta(String titulo, String texto, int modo, boolean calado, List<String> fala) {
+    boolean toca = modo > 1 && !calado; Ajustes aj = new Ajustes(this);
+    Notification.Builder b = new Notification.Builder(this, calado ? "noite" : toca ? "sirene" : "avisos").setSmallIcon(R.drawable.ic_gota)
         .setContentTitle(titulo).setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(abrir()).setAutoCancel(true);
-    if (nivel > 0) b.setCategory(Notification.CATEGORY_ALARM).setDeleteIntent(pend(this, PARAR)).addAction(new Notification.Action.Builder(null, "Parar o som", pend(this, PARAR)).build());
-    getSystemService(NotificationManager.class).notify(nivel == 0 ? 4 : 2, b.build());
-    Log.i(TAG, "ALERTA nivel=" + nivel + " " + texto + " fala=" + fala);
-    if (nivel == 0) return;
+    if (toca) b.setCategory(Notification.CATEGORY_ALARM).setDeleteIntent(pend(this, PARAR)).addAction(new Notification.Action.Builder(null, "Parar o som", pend(this, PARAR)).build());
+    getSystemService(NotificationManager.class).notify(toca ? 2 : 4, b.build());
+    Log.i(TAG, "ALERTA modo=" + modo + " calado=" + calado + " " + texto + " fala=" + fala);
+    if (!toca) return;
     List<String> l = new ArrayList<>();
-    if (nivel == 1) { l.add("toque"); l.addAll(fala); }
-    else { for (int i = 0; i < 2; i++) { l.add("sirene"); l.add("sirene"); l.addAll(fala); } l.add("sirene"); }
-    ui.post(() -> tocar(l, nivel));
+    if (modo == 2) { l.add("toque"); l.addAll(fala); }
+    else for (int i = 0; i < aj.vezes(); i++) { l.add("sirene"); l.add("sirene"); l.addAll(fala); }
+    ui.post(() -> tocar(l));
   }
 
-  void tocar(List<String> l, int nivel) {
-    if (som != null && nivel == 2 && lista.contains("sirene")) { lista.addAll(l); return; }   // outro alerta grave ja tocando: entra na fila
-    pararSom(); lista = new ArrayList<>(l); pos = 0;
+  int volumePosto = -1; float ganho = 1;
+  void tocar(List<String> l) {
+    pararSom(); Ajustes aj = new Ajustes(this); lista = new ArrayList<>(l); pos = 0;
     AudioManager am = getSystemService(AudioManager.class);
-    try {
-      int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), v = am.getStreamVolume(AudioManager.STREAM_ALARM), alvo = (int) Math.ceil(max * (nivel == 2 ? .85 : .5));
-      if (v < alvo) { volumeAntes = v; am.setStreamVolume(AudioManager.STREAM_ALARM, alvo, 0); }
-    } catch (SecurityException e) { Log.w(TAG, "volume: " + e); }
     AudioAttributes at = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
-    getSystemService(Vibrator.class).vibrate(nivel == 2 ? VibrationEffect.createWaveform(new long[]{0, 700, 300}, 0) : VibrationEffect.createWaveform(new long[]{0, 300, 200, 300}, -1), at);
-    Log.i(TAG, "SOM TOCANDO nivel=" + nivel); proximo();
+    if (aj.vibrar()) getSystemService(Vibrator.class).vibrate(l.contains("sirene") ? VibrationEffect.createWaveform(new long[]{0, 700, 300}, 0) : VibrationEffect.createWaveform(new long[]{0, 300, 200, 300}, -1), at);
+    // usa exatamente o volume escolhido nos Ajustes e devolve o do celular no fim
+    double quer = aj.volume() / 100.0; int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+    volumePosto = Math.max(1, (int) Math.ceil(max * quer)); ganho = (float) Math.min(1, quer * max / volumePosto);
+    try { volumeAntes = am.getStreamVolume(AudioManager.STREAM_ALARM); am.setStreamVolume(AudioManager.STREAM_ALARM, volumePosto, 0); }
+    catch (SecurityException e) { Log.w(TAG, "volume: " + e); volumeAntes = -1; }
+    Log.i(TAG, "SOM TOCANDO volume=" + aj.volume() + "% nivel=" + am.getStreamVolume(AudioManager.STREAM_ALARM) + "/" + max + " ganho=" + ganho); proximo();
   }
   void proximo() {
     if (som != null) { som.release(); som = null; }
@@ -200,7 +211,7 @@ public class VigiaService extends Service {
       MediaPlayer m = som = new MediaPlayer();
       m.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
       m.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-      m.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/raw/" + n)); m.prepare();
+      m.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/raw/" + n)); m.setVolume(ganho, ganho); m.prepare();
       m.setOnCompletionListener(x -> { if (x == som) proximo(); }); m.start();
     } catch (Exception e) { Log.e(TAG, "som " + n, e); ui.post(this::proximo); }
   }
@@ -208,7 +219,12 @@ public class VigiaService extends Service {
     lista = new ArrayList<>(); pos = 0;
     if (som != null) { try { som.stop(); } catch (Exception e) {} som.release(); som = null; }
     getSystemService(Vibrator.class).cancel();
-    if (volumeAntes >= 0) { try { getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_ALARM, volumeAntes, 0); } catch (SecurityException e) {} volumeAntes = -1; }
+    if (volumeAntes >= 0) {
+      AudioManager am = getSystemService(AudioManager.class); int v = am.getStreamVolume(AudioManager.STREAM_ALARM);
+      // mexeu no botao de volume enquanto tocava: guarda como o novo volume do alerta
+      if (v != volumePosto) prefs(this).edit().putInt("volume", Math.round(v * 100f / am.getStreamMaxVolume(AudioManager.STREAM_ALARM))).apply();
+      try { am.setStreamVolume(AudioManager.STREAM_ALARM, volumeAntes, 0); } catch (SecurityException e) {} volumeAntes = -1;
+    }
   }
   @Override public void onDestroy() { pararSom(); fila.shutdown(); }
 }

@@ -20,6 +20,7 @@
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <activity android:name=".AjustesActivity" android:exported="false" android:configChanges="orientation|screenSize|uiMode"/>
     <service android:name=".VigiaService" android:exported="false" android:foregroundServiceType="specialUse|location">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Monitora chuva perto do usuario e toca alarme"/>
     </service>
