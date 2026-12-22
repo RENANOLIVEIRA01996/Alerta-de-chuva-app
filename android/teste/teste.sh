@@ -22,7 +22,7 @@ for n in "Chuva forte" "Chuva fraca" Raios; do adb shell am start -n $P/.MainAct
 logs
 echo "== A1: mapa segue a localizacao sozinho"; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; adb emu geo fix -47.0608 -22.9056; sleep 25; foto 5-campinas; logs
 adb emu geo fix -46.79575 -22.87914; sleep 15; foto 6-morungaba; adb shell input keyevent HOME
-echo "== A1b: app fechado, celular mudou de cidade"; fecha; adb emu geo fix -47.0608 -22.9056; adb shell input keyevent SLEEP; sleep 420; adb shell input keyevent WAKEUP; logs | grep -E "local|acao|sem local"; adb emu geo fix -46.79575 -22.87914
+echo "== A1b: app fechado, celular mudou de cidade"; fecha; adb emu geo fix -47.0608 -22.9056; adb shell input keyevent SLEEP; sleep 420; adb shell input keyevent WAKEUP; logs | grep -E "local|acao|fim da"; adb emu geo fix -46.79575 -22.87914
 echo "== A2: volumes e opcoes"
 aj(){ adb shell am start-foreground-service -n $S -a checar --es ajuste "$1" >/dev/null; sleep 12; }
 vol(){ adb shell dumpsys audio | grep -A8 "STREAM_ALARM" | grep -m1 -oE "streamVolume:[0-9]+"; }

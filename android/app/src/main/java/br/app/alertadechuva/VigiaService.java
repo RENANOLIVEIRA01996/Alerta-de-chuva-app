@@ -83,21 +83,27 @@ public class VigiaService extends Service {
     return START_STICKY;
   }
 
+  /** Pede uma posicao nova a uma fonte e espera ate o prazo. */
+  Location pedir(LocationManager m, String fonte, int segundos) throws InterruptedException {
+    CountDownLatch t = new CountDownLatch(1); Location[] r = {null};
+    LocationListener o = new LocationListener() {
+      public void onLocationChanged(Location l) { r[0] = l; t.countDown(); }
+      public void onProviderEnabled(String s) {} public void onProviderDisabled(String s) {} public void onStatusChanged(String s, int x, Bundle b) {}
+    };
+    m.requestLocationUpdates(fonte, 0, 0, o, Looper.getMainLooper());
+    try { t.await(segundos, TimeUnit.SECONDS); } finally { m.removeUpdates(o); }
+    Log.i(TAG, "localizacao nova por " + fonte + ": " + (r[0] != null)); return r[0];
+  }
+
   double[] local() {
     SharedPreferences p = prefs(this);
     if (podeLocal()) try {
-      LocationManager m = getSystemService(LocationManager.class); Location melhor = null;
-      for (String s : m.getProviders(true)) { Location l = m.getLastKnownLocation(s); if (l != null && (melhor == null || l.getTime() > melhor.getTime())) melhor = l; }
-      if ((melhor == null || System.currentTimeMillis() - melhor.getTime() > 3 * 60000L) && !m.getProviders(true).isEmpty()) {
-        List<String> tem = m.getProviders(true); String fonte = tem.contains("fused") ? "fused" : tem.contains("network") ? "network" : tem.get(0);
-        CountDownLatch t = new CountDownLatch(1); Location[] r = {null};
-        LocationListener o = new LocationListener() {
-          public void onLocationChanged(Location l) { r[0] = l; t.countDown(); }
-          public void onProviderEnabled(String s) {} public void onProviderDisabled(String s) {} public void onStatusChanged(String s, int x, Bundle b) {}
-        };
-        m.requestLocationUpdates(fonte, 0, 0, o, Looper.getMainLooper());
-        t.await(10, TimeUnit.SECONDS); m.removeUpdates(o); if (r[0] != null) melhor = r[0];
-        Log.i(TAG, "localizacao nova por " + fonte + ": " + (r[0] != null));
+      LocationManager m = getSystemService(LocationManager.class); Location melhor = null; List<String> tem = m.getProviders(true);
+      for (String s : tem) { Location l = m.getLastKnownLocation(s); if (l != null && (melhor == null || l.getTime() > melhor.getTime())) melhor = l; }
+      if (melhor == null || System.currentTimeMillis() - melhor.getTime() > 3 * 60000L) {
+        Location n = null;   // rede primeiro (gasta pouca bateria); GPS so se ela nao responder
+        for (String s : new String[]{"network", "fused", "gps"}) if (n == null && tem.contains(s)) try { n = pedir(m, s, s.equals("gps") ? 25 : 8); } catch (SecurityException e) { Log.w(TAG, s + ": " + e.getMessage()); }
+        if (n != null) melhor = n;
       }
       if (melhor != null) p.edit().putString("lat", "" + melhor.getLatitude()).putString("lon", "" + melhor.getLongitude()).apply();
     } catch (Exception e) { Log.w(TAG, "localizacao: " + e); }
