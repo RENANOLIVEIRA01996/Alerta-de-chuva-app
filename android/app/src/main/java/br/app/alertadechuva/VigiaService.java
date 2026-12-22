@@ -64,9 +64,9 @@ public class VigiaService extends Service {
     String a = i == null || i.getAction() == null ? CHECAR : i.getAction();
     Log.i(TAG, "acao=" + a);
     if (a.equals(PARAR)) pararSom();
-    else if (a.equals(TESTE)) alerta("🔔 Teste: tempestade", "Chuva forte a 12 km de você. Chega em cerca de 20 min.", 2, Arrays.asList("v_tempestade", "v_forte", "v_km_12", "v_min_20", "v_fique"));
-    else if (a.equals(TESTE_FRACA)) alerta("🔔 Teste: chuva fraca", "Chuva a 8 km de você. Chega em cerca de 15 min.", 1, Arrays.asList("v_fraca", "v_km_8", "v_min_15"));
-    else if (a.equals(TESTE_RAIO)) alerta("🔔 Teste: raios", "Raios a 6 km de você.", 2, Arrays.asList("v_raios", "v_km_6"));
+    else if (a.equals(TESTE)) alerta("🔔 Teste: tempestade", "Chuva forte a 5 km de você. Chega em cerca de 5 min.", 2, Arrays.asList("v_tempestade", "v_forte", "v_km_5", "v_min_5", "v_fique"));
+    else if (a.equals(TESTE_FRACA)) alerta("🔔 Teste: chuva fraca", "Chuva a 4 km de você. Chega em cerca de 5 min.", 1, Arrays.asList("v_fraca", "v_km_4", "v_min_5"));
+    else if (a.equals(TESTE_RAIO)) alerta("🔔 Teste: raios", "Raios a 3 km de você.", 2, Arrays.asList("v_raios", "v_km_3"));
     else {
       agendar(this, CHECAR, INTERVALO);
       boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;

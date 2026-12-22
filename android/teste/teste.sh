@@ -16,7 +16,7 @@ adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.79575 -22.87914
 echo "== A: sons com o app fechado (debug)"
 adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
 adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 40; foto 1-aberto
-toca "22:00"; foto 2-noite; toca Cancelar
+toca "22:00"; foto 2-noite; toca Cancelar; sleep 8
 for n in Tempestade "Chuva fraca" Raios; do adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; toca "Testar alerta"; [ "$n" = Tempestade ] && foto 3-testar; toca "$n"; fecha; adb shell input keyevent SLEEP; sleep 14; aud; sleep 40; adb shell input keyevent WAKEUP; sleep 1; done
 logs
 echo "== B: raios de verdade"; LL=$(python3 android/teste/onde_raio.py); echo "local: $LL"; set -- $LL
