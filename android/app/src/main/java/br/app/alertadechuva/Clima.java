@@ -20,8 +20,8 @@ class Clima {
   }
   static JSONObject json(String u) throws Exception { return new JSONObject(new String(baixar(u), "UTF-8")); }
 
-  static final int Z = 7, RAIO = 60;   // zoom maximo do radar; raio de busca em km
-  static class Radar { double agora = 999, antes = 999; int minutos = 20; long hora; }
+  static final int Z = 7, RAIO = 80;   // zoom maximo do radar; raio de busca em km
+  static class Radar { double agora = 999, antes = 999, forteAgora = 999; int minutos = 20; long hora; }
 
   /** Cor da escala "Universal Blue": ignora o bege (eco muito fraco) e aceita azul, amarelo, vermelho, rosa. */
   static boolean chuva(int p) {
@@ -31,7 +31,11 @@ class Clima {
     return r > 180 && (b < 60 || g < 140);        // amarelo, laranja, vermelho, rosa
   }
 
-  static double distancia(String base, double lat, double lon) throws Exception {
+  /** Amarelo para cima na escala: chuva forte (cerca de 35 dBZ ou mais). */
+  static boolean forte(int p) { return chuva(p) && Color.red(p) > 180; }
+
+  /** Distancia em km da chuva mais proxima: [qualquer chuva, chuva forte]. */
+  static double[] distancia(String base, double lat, double lon) throws Exception {
     double n = 256.0 * (1 << Z);
     double px = (lon + 180) / 360 * n;
     double s = Math.toRadians(lat);
@@ -39,7 +43,7 @@ class Clima {
     double kmPx = 40075.0 * Math.cos(s) / n;
     int r = (int) Math.ceil(RAIO / kmPx);
     Map<String, Bitmap> tiles = new HashMap<>();
-    List<Double> ds = new ArrayList<>();
+    List<Double> ds = new ArrayList<>(), df = new ArrayList<>();
     for (int y = (int) py - r; y <= (int) py + r; y++) for (int x = (int) px - r; x <= (int) px + r; x++) {
       double d = Math.hypot(x + .5 - px, y + .5 - py) * kmPx;
       if (d > RAIO) continue;
@@ -51,11 +55,12 @@ class Clima {
         if (bm == null) throw new IOException("imagem do radar invalida");
         tiles.put(k, bm);
       }
-      if (chuva(bm.getPixel(Math.floorMod(x, 256), Math.floorMod(y, 256)))) ds.add(d);
+      int cor = bm.getPixel(Math.floorMod(x, 256), Math.floorMod(y, 256));
+      if (chuva(cor)) ds.add(d); if (forte(cor)) df.add(d);
     }
-    if (ds.size() < 4) return 999;                // menos de 4 pontos = ruido
-    Collections.sort(ds); return ds.get(3);
+    return new double[]{quarto(ds), quarto(df)};
   }
+  static double quarto(List<Double> l) { if (l.size() < 4) return 999; Collections.sort(l); return l.get(3); }   // menos de 4 pontos = ruido
 
   static Radar radar(double lat, double lon) throws Exception {
     JSONObject j = json("https://api.rainviewer.com/public/weather-maps.json");
@@ -65,21 +70,34 @@ class Clima {
     Radar r = new Radar(); r.hora = u.getLong("time") * 1000;
     if (System.currentTimeMillis() - r.hora > 45 * 60000L) throw new IOException("radar atrasado");
     r.minutos = Math.max(10, (int) ((u.getLong("time") - a.getLong("time")) / 60));
-    r.agora = distancia(host + u.getString("path"), lat, lon);
-    r.antes = distancia(host + a.getString("path"), lat, lon);
+    double[] d = distancia(host + u.getString("path"), lat, lon); r.agora = d[0]; r.forteAgora = d[1];
+    r.antes = distancia(host + a.getString("path"), lat, lon)[0];
     return r;
   }
 
-  /** Texto do alerta, ou null se a chuva nao esta vindo. */
-  static String decidir(Radar r) {
-    if (r.agora <= 3) return "Está chovendo na sua localização.";
-    if (r.agora <= 10) return "Chuva a " + Math.round(r.agora) + " km de você.";
-    double andou = r.antes >= 999 ? 0 : r.antes - r.agora;
-    if (r.agora <= 35 && andou >= 4) {
-      int min = (int) Math.round(r.agora / (andou / r.minutos));
-      if (min <= 90) return "Chuva a " + Math.round(r.agora) + " km e se aproximando. Pode chegar em cerca de " + min + " min.";
+  static class Alerta {
+    boolean forte, chovendo; int km, min;   // min = 0: sem estimativa
+    String texto() {
+      String q = forte ? "Chuva forte" : "Chuva";
+      return chovendo ? q + " na sua localização." : q + " a " + km + " km de você." + (min > 0 ? " Chega em cerca de " + min + " min." : "");
     }
-    return null;
+    List<String> fala() {
+      List<String> l = new ArrayList<>();
+      if (chovendo) l.add(forte ? "v_chovendo_forte" : "v_chovendo");
+      else { l.add(forte ? "v_forte" : "v_fraca"); l.add("v_km_" + Math.max(1, Math.min(35, km))); if (min > 0) l.add("v_min_" + min); }
+      return l;
+    }
+  }
+  /** Alerta de chuva, ou null se ela nao esta vindo. */
+  static Alerta decidir(Radar r) {
+    double andou = r.antes >= 999 ? 0 : r.antes - r.agora; int min = 0;
+    if (andou >= 4) min = Math.max(5, (int) Math.round(r.agora / (andou / r.minutos) / 5) * 5);
+    if (min > 90) min = 0;
+    if (!(r.agora <= 10 || (r.agora <= 35 && min > 0))) return null;
+    Alerta a = new Alerta(); a.km = (int) Math.max(1, Math.round(r.agora)); a.min = min; a.chovendo = r.agora <= 3;
+    a.forte = r.forteAgora <= Math.max(10, r.agora + 10);
+    if (a.chovendo && a.forte && r.forteAgora > 5) { a.chovendo = false; a.km = (int) Math.round(r.forteAgora); a.min = 0; }   // garoa aqui, forte ao lado
+    return a;
   }
 
   /** Maior chuva prevista (mm em 15 min) para os proximos 45 minutos. */

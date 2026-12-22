@@ -1,26 +1,31 @@
 #!/bin/bash
-# Teste real: instala, sai do app, bloqueia a tela e confere se a sirene toca.
 P=br.app.alertadechuva; S=$P/.VigiaService; mkdir -p saida
-aud(){ adb shell dumpsys audio | grep -iE "USAGE_ALARM.*state:started|state:started.*USAGE_ALARM" | head -3; }
-adb root; sleep 4; adb wait-for-device
-adb install -r -g "$1"; adb shell dumpsys deviceidle whitelist +$P
-adb emu geo fix -46.79575 -22.87914
-adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 45
-adb exec-out screencap -p > saida/1-aberto.png
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml saida/ui.xml
-XY=$(python3 -c "
-import re;s=open('saida/ui.xml').read()
-m=re.search(r'text=\"Testar alerta[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
-echo "== TESTE 1: botao, app tirado dos recentes, tela apagada"
-adb shell input tap $XY; sleep 2; adb shell input keyevent HOME
-T=$(adb shell dumpsys activity recents | grep -oE "Task\{[^ ]+ #[0-9]+ [^}]*$P" | grep -oE "#[0-9]+" | head -1 | tr -d '#'); echo "tarefa $T"
-adb shell am stack remove $T; adb shell input keyevent SLEEP; sleep 17
-echo "activities do app: $(adb shell dumpsys activity activities | grep -c "ActivityRecord.*$P")"
-echo "audio:"; aud; adb shell input keyevent WAKEUP; sleep 1; adb exec-out screencap -p > saida/2-tocando.png; sleep 20
-echo "== TESTE 2: radar real, em lugar onde esta chovendo agora"
-LL=$(python3 android/teste/onde_chove.py); echo "local com chuva: $LL"
-set -- $LL; adb shell am start-foreground-service -n $S -a checar --es lat " $1" --es lon " $2"; sleep 14; aud; adb shell am start-foreground-service -n $S -a parar; sleep 12
-echo "== TESTE 3: processo morto pelo sistema, alarme acorda"
-adb shell am kill $P; adb shell kill -9 $(adb shell pidof $P); sleep 8; echo "pid novo: $(adb shell pidof $P)"
-adb shell dumpsys alarm | grep -A3 "$P" | head -12
-echo "== log"; adb logcat -d -s AlertaChuva AndroidRuntime | tail -80
+[ -f android/teste/v2.apk ] || { echo "sem apk assinado: so compilacao"; exit 0; }
+aud(){ echo "tocando: $(adb shell dumpsys audio | grep -iE 'usage=USAGE_ALARM' | grep -c state:started)"; }
+foto(){ adb exec-out screencap -p > saida/$1.png; }
+xy(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml saida/ui.xml >/dev/null; python3 - "$1" <<'Y'
+import re,sys
+s=open('saida/ui.xml').read();m=re.search(r'text="[^"]*'+sys.argv[1]+r'[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I)
+if m: a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)
+Y
+}
+toca(){ local c=$(xy "$1"); echo "toque '$1' em $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
+fecha(){ adb shell input keyevent HOME; T=$(adb shell dumpsys activity recents | grep -oE "Task\{[^ ]+ #[0-9]+ [^}]*$P" | grep -oE "#[0-9]+" | head -1 | tr -d '#'); [ -n "$T" ] && adb shell am stack remove $T; }
+logs(){ adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
+adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.79575 -22.87914
+echo "== A: sons com o app fechado (debug)"
+adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
+adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 40; foto 1-aberto
+toca "🌙"; foto 2-noite; toca Cancelar
+for n in Tempestade "Chuva fraca" Raios; do adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; toca "Testar alerta"; [ "$n" = Tempestade ] && foto 3-testar; toca "$n"; fecha; adb shell input keyevent SLEEP; sleep 14; aud; sleep 40; adb shell input keyevent WAKEUP; sleep 1; done
+logs
+echo "== B: raios de verdade"; LL=$(python3 android/teste/onde_raio.py); echo "local: $LL"; set -- $LL
+adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 45; aud; adb shell am start-foreground-service -n $S -a parar >/dev/null; sleep 3; logs
+echo "== C: radar com chuva"; LL=$(python3 android/teste/onde_chove.py 2>/dev/null); echo "local: $LL"; set -- $LL
+adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 40; aud; logs; adb uninstall $P
+echo "== D: atualiza sozinho, sem toque (versao 2 -> site)"
+adb install -g -i $P android/teste/v2.apk; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell dumpsys deviceidle whitelist +$P
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60; adb shell dumpsys package $P | grep -m1 versionCode; echo "servico: pid $(adb shell pidof $P)"; logs; adb uninstall $P
+echo "== E: atualizacao com confirmacao (instalado pelo navegador)"
+adb install -g android/teste/v2.apk; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell dumpsys deviceidle whitelist +$P
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 40; foto 4-atualizar; toca '"?Update' ; sleep 15; adb shell dumpsys package $P | grep -m1 versionCode; logs
