@@ -1,0 +1,123 @@
+package br.app.alertadechuva;
+import android.graphics.*;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+/** Busca radar (RainViewer), previsao (Open-Meteo) e avisos (INMET). */
+class Clima {
+  static byte[] baixar(String u) throws IOException {
+    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+    c.setConnectTimeout(15000); c.setReadTimeout(25000);
+    c.setRequestProperty("User-Agent", "AlertaDeChuva/1.0");
+    try {
+      if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+      InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream();
+      byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n);
+      return o.toByteArray();
+    } finally { c.disconnect(); }
+  }
+  static JSONObject json(String u) throws Exception { return new JSONObject(new String(baixar(u), "UTF-8")); }
+
+  static final int Z = 7, RAIO = 60;   // zoom maximo do radar; raio de busca em km
+  static class Radar { double agora = 999, antes = 999; int minutos = 20; long hora; }
+
+  /** Cor da escala "Universal Blue": ignora o bege (eco muito fraco) e aceita azul, amarelo, vermelho, rosa. */
+  static boolean chuva(int p) {
+    if (Color.alpha(p) < 120) return false;
+    int r = Color.red(p), g = Color.green(p), b = Color.blue(p);
+    if (b > r + 40 && r < 120) return true;       // azuis
+    return r > 180 && (b < 60 || g < 140);        // amarelo, laranja, vermelho, rosa
+  }
+
+  static double distancia(String base, double lat, double lon) throws Exception {
+    double n = 256.0 * (1 << Z);
+    double px = (lon + 180) / 360 * n;
+    double s = Math.toRadians(lat);
+    double py = (1 - Math.log(Math.tan(s) + 1 / Math.cos(s)) / Math.PI) / 2 * n;
+    double kmPx = 40075.0 * Math.cos(s) / n;
+    int r = (int) Math.ceil(RAIO / kmPx);
+    Map<String, Bitmap> tiles = new HashMap<>();
+    List<Double> ds = new ArrayList<>();
+    for (int y = (int) py - r; y <= (int) py + r; y++) for (int x = (int) px - r; x <= (int) px + r; x++) {
+      double d = Math.hypot(x + .5 - px, y + .5 - py) * kmPx;
+      if (d > RAIO) continue;
+      int tx = Math.floorDiv(x, 256), ty = Math.floorDiv(y, 256); String k = tx + "/" + ty;
+      Bitmap bm = tiles.get(k);
+      if (bm == null) {
+        byte[] b = baixar(base + "/256/" + Z + "/" + k + "/2/1_1.png");
+        bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+        if (bm == null) throw new IOException("imagem do radar invalida");
+        tiles.put(k, bm);
+      }
+      if (chuva(bm.getPixel(Math.floorMod(x, 256), Math.floorMod(y, 256)))) ds.add(d);
+    }
+    if (ds.size() < 4) return 999;                // menos de 4 pontos = ruido
+    Collections.sort(ds); return ds.get(3);
+  }
+
+  static Radar radar(double lat, double lon) throws Exception {
+    JSONObject j = json("https://api.rainviewer.com/public/weather-maps.json");
+    JSONArray q = j.getJSONObject("radar").getJSONArray("past");
+    String host = j.getString("host");
+    JSONObject u = q.getJSONObject(q.length() - 1), a = q.getJSONObject(Math.max(0, q.length() - 3));
+    Radar r = new Radar(); r.hora = u.getLong("time") * 1000;
+    if (System.currentTimeMillis() - r.hora > 45 * 60000L) throw new IOException("radar atrasado");
+    r.minutos = Math.max(10, (int) ((u.getLong("time") - a.getLong("time")) / 60));
+    r.agora = distancia(host + u.getString("path"), lat, lon);
+    r.antes = distancia(host + a.getString("path"), lat, lon);
+    return r;
+  }
+
+  /** Texto do alerta, ou null se a chuva nao esta vindo. */
+  static String decidir(Radar r) {
+    if (r.agora <= 3) return "Está chovendo na sua localização.";
+    if (r.agora <= 10) return "Chuva a " + Math.round(r.agora) + " km de você.";
+    double andou = r.antes >= 999 ? 0 : r.antes - r.agora;
+    if (r.agora <= 35 && andou >= 4) {
+      int min = (int) Math.round(r.agora / (andou / r.minutos));
+      if (min <= 90) return "Chuva a " + Math.round(r.agora) + " km e se aproximando. Pode chegar em cerca de " + min + " min.";
+    }
+    return null;
+  }
+
+  /** Maior chuva prevista (mm em 15 min) para os proximos 45 minutos. */
+  static double previsao(double lat, double lon) throws Exception {
+    JSONArray p = json(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&minutely_15=precipitation&forecast_minutely_15=4", lat, lon))
+        .getJSONObject("minutely_15").getJSONArray("precipitation");
+    double m = 0; for (int i = 0; i < p.length(); i++) m = Math.max(m, p.optDouble(i, 0)); return m;
+  }
+
+  static class Aviso { String id, evento, sev, inicio, fim, risco; }
+  static List<Aviso> inmet(double lat, double lon) throws Exception {
+    JSONObject d = json("https://apiprevmet3.inmet.gov.br/avisos/ativos"); List<Aviso> l = new ArrayList<>();
+    for (String g : new String[]{"hoje", "futuro"}) {
+      JSONArray a = d.optJSONArray(g); if (a == null) continue;
+      for (int i = 0; i < a.length(); i++) try {
+        JSONObject o = a.getJSONObject(i);
+        if (!dentro(new JSONObject(o.getString("poligono")), lat, lon)) continue;
+        Aviso v = new Aviso(); v.id = o.optString("id"); v.evento = o.optString("descricao"); v.sev = o.optString("severidade");
+        v.inicio = data(o.optString("inicio")); v.fim = data(o.optString("fim"));
+        JSONArray r = o.optJSONArray("riscos"); v.risco = r != null && r.length() > 0 ? r.optString(0) : "";
+        l.add(v);
+      } catch (Exception e) { /* aviso sem poligono valido */ }
+    }
+    return l;
+  }
+  static String data(String s) { s = s.replace('T', ' '); return s.length() > 16 ? s.substring(0, 16) : s; }
+  static boolean dentro(JSONObject g, double lat, double lon) throws JSONException {
+    JSONArray c = g.getJSONArray("coordinates");
+    if (g.getString("type").equals("Polygon")) return anel(c.getJSONArray(0), lat, lon);
+    for (int i = 0; i < c.length(); i++) if (anel(c.getJSONArray(i).getJSONArray(0), lat, lon)) return true;
+    return false;
+  }
+  static boolean anel(JSONArray p, double lat, double lon) throws JSONException {
+    boolean in = false;
+    for (int i = 0, j = p.length() - 1; i < p.length(); j = i++) {
+      double xi = p.getJSONArray(i).getDouble(0), yi = p.getJSONArray(i).getDouble(1), xj = p.getJSONArray(j).getDouble(0), yj = p.getJSONArray(j).getDouble(1);
+      if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) in = !in;
+    }
+    return in;
+  }
+}
