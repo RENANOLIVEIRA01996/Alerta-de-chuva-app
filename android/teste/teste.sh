@@ -11,7 +11,7 @@ Y
 }
 toca(){ local c=$(xy "$1"); echo "toque '$1' em $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
 fecha(){ adb shell input keyevent HOME; T=$(adb shell dumpsys activity recents | grep -oE "Task\{[^ ]+ #[0-9]+ [^}]*$P" | grep -oE "#[0-9]+" | head -1 | tr -d '#'); [ -n "$T" ] && adb shell am stack remove $T; }
-logs(){ adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
+logs(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -E "timestamp|reason=|description" | head -12; adb logcat -d -b system,events | grep -iE "killing|am_kill|am_anr|lowmem|am_crash" | grep $P | tail -5; adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
 adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.79575 -22.87914
 echo "== A: sons com o app fechado (debug)"
 adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
