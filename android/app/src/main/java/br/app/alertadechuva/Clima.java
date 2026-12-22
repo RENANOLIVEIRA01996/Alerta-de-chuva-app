@@ -127,6 +127,19 @@ class Clima {
     }
     return l;
   }
+  /** Todos os avisos ativos, no formato que o mapa do site usa. */
+  static String avisosParaMapa() throws Exception {
+    JSONObject d = json("https://apiprevmet3.inmet.gov.br/avisos/ativos"); JSONArray l = new JSONArray();
+    for (String g : new String[]{"hoje", "futuro"}) {
+      JSONArray a = d.optJSONArray(g); if (a == null) continue;
+      for (int i = 0; i < a.length(); i++) try {
+        JSONObject o = a.getJSONObject(i);
+        l.put(new JSONObject().put("id", o.opt("id")).put("evento", o.optString("descricao")).put("severidade", o.optString("severidade")).put("cor", o.optString("aviso_cor", "#ffd166"))
+            .put("inicio", data(o.optString("inicio"))).put("fim", data(o.optString("fim"))).put("riscos", o.opt("riscos")).put("instrucoes", o.opt("instrucoes")).put("poligono", new JSONObject(o.getString("poligono"))));
+      } catch (Exception e) { /* aviso sem poligono valido */ }
+    }
+    return new JSONObject().put("gerado_em", java.time.Instant.now().toString()).put("avisos", l).toString();
+  }
   static String data(String s) { s = s.replace('T', ' '); return s.length() > 16 ? s.substring(0, 16) : s; }
   static boolean dentro(JSONObject g, double lat, double lon) throws JSONException {
     JSONArray c = g.getJSONArray("coordinates");

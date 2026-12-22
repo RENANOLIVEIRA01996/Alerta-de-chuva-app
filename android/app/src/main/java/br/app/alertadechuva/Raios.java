@@ -4,6 +4,7 @@ import java.net.*;
 import java.nio.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.regex.*;
 import java.util.zip.Inflater;
 
@@ -36,7 +37,28 @@ class Raios {
     }
     return r;
   }
-  static Resultado buscar(double lat, double lon, int minutos) throws Exception {
+  static class Arquivo { long hora; float[] lat, lon; }
+  /** Arquivos ja lidos: cada um so e baixado uma vez. */
+  static final Map<String, Arquivo> CACHE = Collections.synchronizedMap(new LinkedHashMap<String, Arquivo>() {
+    @Override protected boolean removeEldestEntry(Map.Entry<String, Arquivo> e) { return size() > 140; }
+  });
+
+  static Arquivo ler(String k) throws Exception {
+    Arquivo q = CACHE.get(k); if (q != null) return q;
+    float[] a = vetor(BASE + k, ARV_LAT), o = vetor(BASE + k, ARV_LON); int n = 0, ruins = 0;
+    for (int i = 0; i < Math.min(a.length, o.length); i++) {
+      if (a[i] > 1e30f && o[i] > 1e30f) continue;   // espaco vazio do bloco
+      if (!(Math.abs(a[i]) <= 66 && o[i] >= -160 && o[i] <= 10)) { ruins++; continue; }
+      a[n] = a[i]; o[n++] = o[i];
+    }
+    if (ruins > n / 20) throw new IOException("posicoes invalidas");
+    q = new Arquivo(); q.lat = Arrays.copyOf(a, n); q.lon = Arrays.copyOf(o, n);
+    Matcher m = Pattern.compile("_s(\\d{13})").matcher(k); m.find();
+    SimpleDateFormat f = new SimpleDateFormat("yyyyDDDHHmmss", Locale.US); f.setTimeZone(TimeZone.getTimeZone("UTC")); q.hora = f.parse(m.group(1)).getTime();
+    CACHE.put(k, q); return q;
+  }
+
+  static List<Arquivo> ultimos(int minutos, int[] falhas) throws Exception {
     long agora = System.currentTimeMillis(); TimeZone utc = TimeZone.getTimeZone("UTC");
     SimpleDateFormat pasta = new SimpleDateFormat("yyyy/DDD/HH/", Locale.US), marca = new SimpleDateFormat("yyyyDDDHHmm", Locale.US); pasta.setTimeZone(utc); marca.setTimeZone(utc);
     Date de = new Date(agora - minutos * 60000L); String corte = "OR_GLM-L2-LCFA_G19_s" + marca.format(de);
@@ -46,19 +68,29 @@ class Raios {
       Matcher m = Pattern.compile("<Key>([^<]+\\.nc)</Key>").matcher(new String(Clima.baixar(BASE + "?list-type=2&prefix=" + pre + "&start-after=" + pre + corte), "UTF-8"));
       while (m.find()) ks.add(m.group(1));
     }
-    Resultado r = new Resultado(); double c = Math.cos(Math.toRadians(lat));
-    for (String k : ks) try {
-      float[] a = vetor(BASE + k, ARV_LAT), o = vetor(BASE + k, ARV_LON); r.arquivos++;
-      int bons = 0, ruins = 0;
-      for (int i = 0; i < Math.min(a.length, o.length); i++) {
-        if (a[i] > 1e30f && o[i] > 1e30f) continue;   // espaco vazio do bloco
-        if (!(Math.abs(a[i]) <= 66 && o[i] >= -160 && o[i] <= 10)) { ruins++; continue; }
-        bons++; r.total++; double d = Math.hypot((a[i] - lat) * 111.2, (o[i] - lon) * 111.2 * c);
-        if (d < r.perto) r.perto = d; if (d <= 15) r.ate15++;
-      }
-      if (ruins > bons / 20) throw new IOException("posicoes invalidas");
-    } catch (Exception e) { if (++r.falhas >= 4 && r.arquivos == 0) throw e; }
-    if (r.arquivos == 0) throw new IOException("sem dados de raios");
-    return r;
+    ExecutorService ex = Executors.newFixedThreadPool(6); List<Arquivo> l = new ArrayList<>(); Exception erro = null;
+    try {
+      List<Future<Arquivo>> fs = new ArrayList<>(); for (String k : ks) fs.add(ex.submit(() -> ler(k)));
+      for (Future<Arquivo> f : fs) try { l.add(f.get(60, TimeUnit.SECONDS)); } catch (Exception e) { falhas[0]++; erro = e; }
+    } finally { ex.shutdownNow(); }
+    if (l.isEmpty()) throw erro != null ? erro : new IOException("sem dados de raios");
+    return l;
+  }
+  static double km(double lat, double lon, double a, double o) { return Math.hypot((a - lat) * 111.2, (o - lon) * 111.2 * Math.cos(Math.toRadians(lat))); }
+
+  static Resultado buscar(double lat, double lon, int minutos) throws Exception {
+    int[] f = {0}; Resultado r = new Resultado();
+    for (Arquivo q : ultimos(minutos, f)) {
+      r.arquivos++; r.total += q.lat.length;
+      for (int i = 0; i < q.lat.length; i++) { double d = km(lat, lon, q.lat[i], q.lon[i]); if (d < r.perto) r.perto = d; if (d <= 15) r.ate15++; }
+    }
+    r.falhas = f[0]; return r;
+  }
+  /** Mesmo formato que o mapa do site usa: [lat, lon, idade em minutos], ate 300 km. */
+  static String paraMapa(double lat, double lon) throws Exception {
+    long agora = System.currentTimeMillis(); org.json.JSONArray l = new org.json.JSONArray();
+    for (Arquivo q : ultimos(30, new int[1])) for (int i = 0; i < q.lat.length; i++) if (km(lat, lon, q.lat[i], q.lon[i]) <= 300)
+      l.put(new org.json.JSONArray().put(Math.round(q.lat[i] * 1000) / 1000.0).put(Math.round(q.lon[i] * 1000) / 1000.0).put(Math.round((agora - q.hora) / 6000.0) / 10.0));
+    return new org.json.JSONObject().put("gerado_em", java.time.Instant.now().toString()).put("pontos", l).toString();
   }
 }

@@ -220,7 +220,7 @@
   <div class="foot">
     Radar <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Previsão <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
     Alertas <a href="https://alertas2.inmet.gov.br" target="_blank" rel="noopener">INMET</a> · Raios NOAA GOES GLM · Satélite NASA GIBS · Mapa © OpenStreetMap<br>
-    <span style="opacity:.6">versão 22/12 (v11)</span>
+    <span style="opacity:.6">versão 22/12 (v12)</span>
   </div>
 </main>
 
@@ -249,21 +249,50 @@ function kmDist(a,b,c,d){const r=6371,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1
 async function fetchJSON(url){const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status); return r.json();}
 
 /* ---------- Local ---------- */
+const params=new URLSearchParams(location.search), NO_APP=params.has('app');
+let seguindo=false, vigiaPos=null, pontoDados=null, mexeuNoMapa=0, raioKm=+params.get('km')||5, ultimoFrame=0;
+const guardarSeguir=v=>{seguindo=v; try{localStorage.setItem('ac_seguir',v?'1':'0');}catch(e){}};
 function getLocation(){
-  show('loading');
   if(!navigator.geolocation){backToStart('Localização indisponível aqui. Digite sua cidade.');return;}
-  try{navigator.geolocation.getCurrentPosition(p=>start(p.coords.latitude,p.coords.longitude),()=>backToStart('Não consegui a localização. Digite sua cidade abaixo.'),{enableHighAccuracy:true,timeout:10000,maximumAge:120000});}
-  catch(e){backToStart('Não consegui a localização aqui. Digite sua cidade abaixo.');}
+  show('loading'); guardarSeguir(true); seguirLocal();
 }
+/* acompanha a posição enquanto a tela está aberta; o mapa anda junto */
+function seguirLocal(){
+  if(!seguindo||document.hidden||!navigator.geolocation) return;
+  if(vigiaPos!==null) navigator.geolocation.clearWatch(vigiaPos);
+  vigiaPos=navigator.geolocation.watchPosition(p=>novaPosicao(p.coords.latitude,p.coords.longitude),()=>{ if(!coords) backToStart('Não consegui a localização. Digite sua cidade abaixo.'); },{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+}
+function pararDeSeguir(){ if(vigiaPos!==null){navigator.geolocation.clearWatch(vigiaPos); vigiaPos=null;} }
+async function novaPosicao(lat,lon){
+  if(!seguindo) return;
+  if(!coords){ await start(lat,lon,'Sua localização'); }
+  else{
+    if(kmDist(coords.lat,coords.lon,lat,lon)<.03&&pontoDados) return;
+    coords={lat,lon}; try{localStorage.setItem('ac_loc',JSON.stringify({lat,lon,label:placeLabel}));}catch(e){}
+    if($('content').classList.contains('hidden')) return;
+    marcarLocal(); if(Date.now()-mexeuNoMapa>60000) map.panTo([lat,lon]);
+  }
+  if(!pontoDados||kmDist(pontoDados.lat,pontoDados.lon,lat,lon)>1){ pontoDados={lat,lon}; loadWeather(); loadAvisos(); loadRaios(); nomeDoLocal(lat,lon); }
+}
+async function nomeDoLocal(lat,lon){
+  let n='';
+  try{
+    if(NO_APP) n=(await fetchJSON(`${DADOS}nome.json?lat=${lat}&lon=${lon}`)).nome;
+    else{ const a=(await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=pt-BR&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)).address||{}; const c=a.city||a.town||a.municipality||a.village; n=c?`${c}${a.state?', '+a.state:''}`:''; }
+  }catch(e){}
+  if(!seguindo) return;
+  placeLabel=n||'Sua localização'; $('locChip').textContent='📍 '+placeLabel; try{localStorage.setItem('ac_loc',JSON.stringify({lat,lon,label:placeLabel}));}catch(e){}
+}
+function definirRaio(k){ raioKm=k; if(radiusCircle) radiusCircle.setRadius(k*1000); }
 async function askCity(){
   const city=($('cityInput').value||'').trim(); if(!city){$('cityInput').focus();return;}
   show('loading');
   try{
     const j=await fetchJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt&format=json`);
     if(!j.results||!j.results.length){backToStart('Cidade não encontrada. Tente outro nome.');return;}
-    const g=j.results[0]; start(g.latitude,g.longitude,`${g.name}${g.admin1?', '+g.admin1:''}`);
+    const g=j.results[0]; guardarSeguir(false); pararDeSeguir(); start(g.latitude,g.longitude,`${g.name}${g.admin1?', '+g.admin1:''}`);
   }catch(e){
-    if(/morungaba/i.test(city)) start(MORUNGABA.lat,MORUNGABA.lon,'Morungaba, São Paulo');
+    if(/morungaba/i.test(city)) guardarSeguir(false), pararDeSeguir(), start(MORUNGABA.lat,MORUNGABA.lon,'Morungaba, São Paulo');
     else backToStart('Sem conexão agora. Tente de novo em instantes.');
   }
 }
@@ -287,11 +316,15 @@ function initMap(){
     map.createPane('radarPane'); map.getPane('radarPane').style.zIndex=400;
     map.createPane('avisoPane'); map.getPane('avisoPane').style.zIndex=420;
     map.createPane('raioPane'); map.getPane('raioPane').style.zIndex=450;
-  } else map.setView([coords.lat,coords.lon],8);
+    map.on('dragstart',()=>{ mexeuNoMapa=Date.now(); });
+  } else map.setView([coords.lat,coords.lon],map.getZoom());
+  marcarLocal();
+  [150,500,1000,2000].forEach(ms=>setTimeout(()=>map&&map.invalidateSize(),ms));
+}
+function marcarLocal(){
   if(userMarker) map.removeLayer(userMarker); if(radiusCircle) map.removeLayer(radiusCircle);
   userMarker=L.marker([coords.lat,coords.lon],{icon:L.divIcon({className:'',html:'<div style="font-size:26px;transform:translate(-13px,-24px)">📍</div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(map);
-  radiusCircle=L.circle([coords.lat,coords.lon],{radius:15000,color:'#1565c0',weight:2,fill:false,dashArray:'6 6'}).addTo(map);
-  [150,500,1000,2000].forEach(ms=>setTimeout(()=>map&&map.invalidateSize(),ms));
+  radiusCircle=L.circle([coords.lat,coords.lon],{radius:raioKm*1000,color:'#1565c0',weight:2,fill:false,dashArray:'6 6'}).addTo(map);
 }
 function applyLayerButtons(){
   document.querySelectorAll('.lay').forEach(b=>b.classList.toggle('on',!!layersOn[b.dataset.l]));
@@ -317,7 +350,8 @@ async function loadRadar(){
   try{
     const j=await fetchJSON('https://api.rainviewer.com/public/weather-maps.json');
     const past=(j.radar&&j.radar.past)||[], now=(j.radar&&j.radar.nowcast)||[];
-    radarFrames=[...past,...now];
+    const novo=past.length?past[past.length-1].time:0; if(novo===ultimoFrame&&radarLayers.length) return;   // só redesenha com foto nova
+    ultimoFrame=novo; radarFrames=[...past,...now];
     radarLayers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));
     radarLayers=radarFrames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,pane:'radarPane'}).addTo(map));
     $('timeline').max=Math.max(0,radarLayers.length-1);
@@ -337,7 +371,7 @@ function stopAnim(){if(animTimer){clearInterval(animTimer);animTimer=null;}}
 /* ---------- Raios (NOAA GOES GLM, processados pelo vigia) ---------- */
 async function loadRaios(){
   try{
-    raiosData=await fetchJSON(DADOS+'raios.json?t='+Math.floor(Date.now()/60000));
+    raiosData=await fetchJSON(`${DADOS}raios.json?t=${Math.floor(Date.now()/60000)}&lat=${coords.lat}&lon=${coords.lon}`);
     const extra=(Date.now()-Date.parse(raiosData.gerado_em))/60000;
     if(raiosLayer) map.removeLayer(raiosLayer);
     raiosLayer=L.layerGroup();
@@ -538,13 +572,17 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data&&ev.data.tipo==='alerta'){ if(alarmArmed) fireAlarm(ev.data.texto||'Alerta recebido'); refreshAll(); } });
 }
 if(new URLSearchParams(location.search).get('alerta')) $('pushBanner').classList.remove('hidden');
-setInterval(()=>{ if(coords) refreshAll(); },5*60*1000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&coords) refreshAll(); });
+setInterval(()=>{ if(coords&&!document.hidden) loadRadar(); },60*1000);
+setInterval(()=>{ if(coords&&!document.hidden) refreshAll(); },5*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pararDeSeguir(); else{ seguirLocal(); if(coords) refreshAll(); } });
 
 /* ---------- Início ---------- */
-const NO_APP=new URLSearchParams(location.search).has('app');
 if(NO_APP){ $('apkCard').classList.add('hidden'); $('alarmCard').previousElementSibling.classList.add('hidden'); $('alarmCard').classList.add('hidden'); }
 try{ const s=JSON.parse(localStorage.getItem('ac_loc')); if(s&&s.lat) start(s.lat,s.lon,s.label); else if(NO_APP) start(MORUNGABA.lat,MORUNGABA.lon,'Morungaba, São Paulo'); }catch(e){}
+/* no app segue sozinho; no navegador, se a pessoa já permitiu a localização */
+{ let q=null; try{q=localStorage.getItem('ac_seguir');}catch(e){}
+  if(q==='1'||(q===null&&NO_APP)){ seguindo=true; seguirLocal(); }
+  else if(q===null&&navigator.permissions) navigator.permissions.query({name:'geolocation'}).then(r=>{ if(r.state==='granted'){ seguindo=true; seguirLocal(); } }).catch(()=>{}); }
 </script>
 </body>
 </html>

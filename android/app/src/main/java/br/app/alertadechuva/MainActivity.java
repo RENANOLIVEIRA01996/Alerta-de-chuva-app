@@ -44,6 +44,23 @@ public class MainActivity extends Activity {
       @Override public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback c) { c.invoke(o, o.startsWith("https://renanoliveira01996.github.io") && temLocal(), false); }
     });
     web.setWebViewClient(new WebViewClient() {
+      // raios, avisos e nome da cidade do mapa: o celular busca direto da fonte
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+        Uri u = r.getUrl(); String c = u.getPath() == null ? "" : u.getPath();
+        if (!"raw.githubusercontent.com".equals(u.getHost())) return null;
+        try {
+          double la = u.getQueryParameter("lat") == null ? 0 : Double.parseDouble(u.getQueryParameter("lat")), lo = u.getQueryParameter("lon") == null ? 0 : Double.parseDouble(u.getQueryParameter("lon")); String j;
+          if (c.endsWith("/dados/raios.json")) j = Raios.paraMapa(la, lo);
+          else if (c.endsWith("/dados/alertas.json")) j = Clima.avisosParaMapa();
+          else if (c.endsWith("/dados/nome.json")) {
+            List<android.location.Address> l = new android.location.Geocoder(MainActivity.this, new Locale("pt", "BR")).getFromLocation(la, lo, 1);
+            android.location.Address a = l == null || l.isEmpty() ? null : l.get(0); String n = a == null ? "" : a.getLocality() != null ? a.getLocality() : a.getSubAdminArea() != null ? a.getSubAdminArea() : "";
+            j = new org.json.JSONObject().put("nome", n.isEmpty() || a.getAdminArea() == null ? n : n + ", " + a.getAdminArea()).toString();
+          } else return null;
+          android.util.Log.i(VigiaService.TAG, "mapa: " + c.substring(c.lastIndexOf('/') + 1) + " direto da fonte, " + j.length() + " bytes");
+          return new WebResourceResponse("application/json", "UTF-8", 200, "OK", Collections.singletonMap("Access-Control-Allow-Origin", "*"), new java.io.ByteArrayInputStream(j.getBytes("UTF-8")));
+        } catch (Exception e) { android.util.Log.w(VigiaService.TAG, "mapa: " + e); return null; }
+      }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if ("renanoliveira01996.github.io".equals(r.getUrl().getHost())) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (ActivityNotFoundException e) {} return true;
@@ -60,7 +77,7 @@ public class MainActivity extends Activity {
   boolean semBateria() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
   void iniciar() {
     VigiaService.prefs(this).edit().putBoolean("ligado", true).apply(); VigiaService.enviar(this, VigiaService.CHECAR);
-    if (web.getUrl() == null) web.loadUrl(SITE);
+    if (web.getUrl() == null) web.loadUrl(SITE + "&km=" + new Ajustes(this).km());
   }
   @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) { iniciar(); if (!semBateria()) bateria(); }
   void bateria() { try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { info(); } }
@@ -96,7 +113,7 @@ public class MainActivity extends Activity {
     StringBuilder k = new StringBuilder(); for (Button b : l) k.append(b.getText());
     if (!k.toString().equals(pendencias.getTag())) { pendencias.setTag(k.toString()); pendencias.removeAllViews(); for (Button b : l) pendencias.addView(b); }
   }
-  @Override protected void onResume() { super.onResume(); visivel = true; h.post(tick); new Thread(() -> Atualizacao.conferir(getApplicationContext(), false)).start(); }
-  @Override protected void onPause() { super.onPause(); visivel = false; h.removeCallbacks(tick); }
+  @Override protected void onResume() { super.onResume(); visivel = true; web.onResume(); web.evaluateJavascript("window.definirRaio&&definirRaio(" + new Ajustes(this).km() + ")", null); h.post(tick); new Thread(() -> Atualizacao.conferir(getApplicationContext(), false)).start(); }
+  @Override protected void onPause() { super.onPause(); visivel = false; web.onPause(); h.removeCallbacks(tick); }
   @Override public void onBackPressed() { moveTaskToBack(true); }
 }

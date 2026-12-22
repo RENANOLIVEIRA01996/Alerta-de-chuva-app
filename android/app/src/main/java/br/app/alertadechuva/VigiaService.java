@@ -88,7 +88,7 @@ public class VigiaService extends Service {
     if (podeLocal()) try {
       LocationManager m = getSystemService(LocationManager.class); Location melhor = null;
       for (String s : m.getProviders(true)) { Location l = m.getLastKnownLocation(s); if (l != null && (melhor == null || l.getTime() > melhor.getTime())) melhor = l; }
-      if ((melhor == null || System.currentTimeMillis() - melhor.getTime() > 15 * 60000L) && m.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+      if ((melhor == null || System.currentTimeMillis() - melhor.getTime() > 3 * 60000L) && m.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
         CountDownLatch t = new CountDownLatch(1); Location[] r = {null};
         LocationListener o = new LocationListener() {
           public void onLocationChanged(Location l) { r[0] = l; t.countDown(); }
