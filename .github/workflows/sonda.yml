@@ -1,0 +1,8 @@
+name: Sonda
+on: { push: { branches: [main], paths: ['android/teste/sonda.py'] } }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q h5py && python3 android/teste/sonda.py
