@@ -6,7 +6,7 @@ def r(k,a,n): return u.urlopen(u.Request(B+k,headers={'Range':f'bytes={a}-{a+n-1
 def v(k,a):
     t=r(k,a,2096); assert t[:4]==b'TREE' and t[4]==1 and t[5]==0; o=[]
     for i in range(struct.unpack('<H',t[6:8])[0]):
-        s,=struct.unpack_from('<I',t,24+i*32); e,=struct.unpack_from('<Q',t,48+i*32); o+=struct.unpack('<2048f',zlib.decompress(r(k,e,s)))
+        s,=struct.unpack_from('<I',t,24+i*32); e,=struct.unpack_from('<Q',t,48+i*32); d=zlib.decompress(r(k,e,s)); o+=struct.unpack('<2048f',bytes(d[g*2048+x] for x in range(2048) for g in range(4)))
     return o
 n=dt.datetime.now(dt.timezone.utc); ok=0; ru=[]
 for h in range(1,73,3):

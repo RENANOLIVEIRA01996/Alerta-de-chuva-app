@@ -133,7 +133,7 @@ public class VigiaService extends Service {
     if (!fala.isEmpty()) {
       boolean grave = raio || nivel == 2 && nivel > tocou;
       if (grave) { if (nivel == 2) { fala.add(0, "v_tempestade"); fala.add("v_fique"); } alerta(raio && nivel <= tocou ? "⚡ Raios perto de você" : "⛈️ Alerta de tempestade", texto, 2, fala); }
-      else if (noite(this) && !teste) { alerta("🌧️ Chuva fraca vindo", texto, 0, fala); nivel = 0; }
+      else if (noite(this)) { alerta("🌧️ Chuva fraca vindo", texto, 0, fala); nivel = 0; }
       else alerta("🌧️ Chuva vindo", texto, 1, fala);
     }
     SharedPreferences.Editor e = p.edit().putString("resumo", hora() + " · " + resumo);

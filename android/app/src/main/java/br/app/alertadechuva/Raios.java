@@ -31,7 +31,8 @@ class Raios {
       Inflater z = new Inflater(); z.setInput(trecho(u, fim, tam)); byte[] o = new byte[8192]; int k = 0, q;
       while (k < o.length && (q = z.inflate(o, k, o.length - k)) > 0) k += q; z.end();
       if (k != o.length) throw new IOException("bloco incompleto");
-      ByteBuffer.wrap(o).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(r, i * 2048, 2048);
+      for (int e = 0; e < 2048; e++)   // filtro "shuffle": os bytes de cada numero ficam separados em 4 grupos
+        r[i * 2048 + e] = Float.intBitsToFloat((o[e] & 255) | (o[2048 + e] & 255) << 8 | (o[4096 + e] & 255) << 16 | (o[6144 + e] & 255) << 24);
     }
     return r;
   }
@@ -48,11 +49,14 @@ class Raios {
     Resultado r = new Resultado(); double c = Math.cos(Math.toRadians(lat));
     for (String k : ks) try {
       float[] a = vetor(BASE + k, ARV_LAT), o = vetor(BASE + k, ARV_LON); r.arquivos++;
+      int bons = 0, ruins = 0;
       for (int i = 0; i < Math.min(a.length, o.length); i++) {
-        if (!(Math.abs(a[i]) <= 66 && o[i] >= -160 && o[i] <= 10) || (a[i] == 0 && o[i] == 0)) continue;
-        r.total++; double d = Math.hypot((a[i] - lat) * 111.2, (o[i] - lon) * 111.2 * c);
+        if (a[i] > 1e30f && o[i] > 1e30f) continue;   // espaco vazio do bloco
+        if (!(Math.abs(a[i]) <= 66 && o[i] >= -160 && o[i] <= 10)) { ruins++; continue; }
+        bons++; r.total++; double d = Math.hypot((a[i] - lat) * 111.2, (o[i] - lon) * 111.2 * c);
         if (d < r.perto) r.perto = d; if (d <= 15) r.ate15++;
       }
+      if (ruins > bons / 20) throw new IOException("posicoes invalidas");
     } catch (Exception e) { if (++r.falhas >= 4 && r.arquivos == 0) throw e; }
     if (r.arquivos == 0) throw new IOException("sem dados de raios");
     return r;

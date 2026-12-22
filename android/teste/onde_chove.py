@@ -12,6 +12,7 @@ for tx,ty in [(47,72),(46,72),(47,71),(46,73),(48,71),(45,73),(34,50),(33,50),(3
     print(tx,ty,'chuva px',n,collections.Counter(im.getdata()).most_common(6),file=sys.stderr)
     for y in range(10,246):
         for x in range(10,246):
+            if len(sys.argv)>1 and any(ch(px[X,Y]) and px[X,Y][0]>180 for X in range(max(0,x-16),min(256,x+17)) for Y in range(max(0,y-16),min(256,y+17))): continue
             if all(ch(px[x+i,y+k]) for i in range(-2,3) for k in range(-2,3)):
-                N=256*128;X=tx*256+x+.5;Y=ty*256+y+.5
-                print(round(math.degrees(math.atan(math.sinh(math.pi*(1-2*Y/N)))),4),round(X/N*360-180,4));raise SystemExit
+                N=256*128;XX=tx*256+x+.5;YY=ty*256+y+.5
+                print(round(math.degrees(math.atan(math.sinh(math.pi*(1-2*YY/N)))),4),round(XX/N*360-180,4));raise SystemExit

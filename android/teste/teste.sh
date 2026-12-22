@@ -16,13 +16,15 @@ adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.79575 -22.87914
 echo "== A: sons com o app fechado (debug)"
 adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
 adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 40; foto 1-aberto
-toca "🌙"; foto 2-noite; toca Cancelar
+toca "22:00"; foto 2-noite; toca Cancelar
 for n in Tempestade "Chuva fraca" Raios; do adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; toca "Testar alerta"; [ "$n" = Tempestade ] && foto 3-testar; toca "$n"; fecha; adb shell input keyevent SLEEP; sleep 14; aud; sleep 40; adb shell input keyevent WAKEUP; sleep 1; done
 logs
 echo "== B: raios de verdade"; LL=$(python3 android/teste/onde_raio.py); echo "local: $LL"; set -- $LL
 adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 45; aud; adb shell am start-foreground-service -n $S -a parar >/dev/null; sleep 3; logs
 echo "== C: radar com chuva"; LL=$(python3 android/teste/onde_chove.py 2>/dev/null); echo "local: $LL"; set -- $LL
-adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 40; aud; logs; adb uninstall $P
+adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 40; aud; logs
+echo "== C2: chuva fraca de dia e de noite"; LL=$(python3 android/teste/onde_chove.py fraca 2>/dev/null); echo "local: $LL"; set -- $LL
+for tz in dia noite; do H=$(date -u +%-H); [ $tz = dia ] && alvo=14 || alvo=2; o=$(( (alvo-H+36)%24-12 )); [ $o -ge 0 ] && Z=Etc/GMT-$o || Z=Etc/GMT+$((-o)); adb shell service call alarm 3 s16 $Z >/dev/null; adb shell setprop persist.sys.timezone $Z; adb shell am start-foreground-service -n $S -a checar --es lat "' $1'" --es lon "' $2'" >/dev/null; sleep 25; echo "$tz $(adb shell date)"; logs; done; adb uninstall $P
 echo "== D: atualiza sozinho, sem toque (versao 2 -> site)"
 adb install -g -i $P android/teste/v2.apk; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell dumpsys deviceidle whitelist +$P
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60; adb shell dumpsys package $P | grep -m1 versionCode; echo "servico: pid $(adb shell pidof $P)"; logs; adb uninstall $P
