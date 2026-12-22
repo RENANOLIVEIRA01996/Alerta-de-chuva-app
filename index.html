@@ -206,14 +206,12 @@
     </div>
     <button id="testBtn" class="ghost" style="font-size:.84rem;padding:10px">▶ Testar o alarme agora</button>
   </div>
-  <div class="card" id="pushCard">
-    <div class="row">
-      <div><div class="lbl">📲 Avisos com o app fechado</div><div class="desc" id="pushDesc">Notificação no celular quando vier chuva, raios ou alerta do INMET em Morungaba — mesmo com o app fechado.</div></div>
-      <button id="pushBtn" style="width:auto;margin:0;padding:10px 14px">Ativar</button>
-    </div>
+  <div class="card" id="apkCard">
+    <div class="lbl">🚨 Sirene e voz com o app fechado</div>
+    <div class="desc">Baixe o app para Android. Ele vigia a chuva em segundo plano e toca sozinho.</div>
+    <button id="apkBtn">Baixar app Android</button>
   </div>
 
-  <button id="installBtn">📲 Instalar como app</button>
   <div class="btn-row">
     <button id="refreshBtn" class="ghost">↻ Atualizar</button>
     <button id="changeBtn" class="ghost">Trocar local</button>
@@ -222,7 +220,7 @@
   <div class="foot">
     Radar <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Previsão <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
     Alertas <a href="https://alertas2.inmet.gov.br" target="_blank" rel="noopener">INMET</a> · Raios NOAA GOES GLM · Satélite NASA GIBS · Mapa © OpenStreetMap<br>
-    <span style="opacity:.6">versão 21/12 (v10) · profissional</span>
+    <span style="opacity:.6">versão 22/12 (v11)</span>
   </div>
 </main>
 
@@ -276,7 +274,7 @@ async function start(lat,lon,label){
   show('content'); initMap(); applyLayerButtons();
   refreshAll();
 }
-function refreshAll(){ loadWeather(); loadRadar(); loadAvisos(); loadRaios(); entregaPendente(); }
+function refreshAll(){ loadWeather(); loadRadar(); loadAvisos(); loadRaios(); }
 
 /* ---------- Mapa ---------- */
 function initMap(){
@@ -516,48 +514,6 @@ function stopFiring(){
 }
 function notify(t,b){ if(!('Notification' in window)||Notification.permission!=='granted') return; navigator.serviceWorker?.ready.then(r=>r.showNotification(t,{body:b,icon:'icon-192.png',vibrate:[300,150,300]})).catch(()=>{try{new Notification(t,{body:b});}catch(e){}}); }
 
-/* ---------- Push com app fechado ---------- */
-function b64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); const p=s+'='.repeat((4-s.length%4)%4); const r=atob(p); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
-function comPrazo(p,ms){ return Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('demorou demais')),ms))]); }
-async function entregarSub(sub,pub){
-  const corpo=JSON.stringify({sub:sub.toJSON(),chave:pub});
-  // envio verificável: só considera entregue se o servidor confirmar (resposta ok)
-  for(let i=0;i<2;i++){
-    try{ const r=await comPrazo(fetch('https://ntfy.sh/'+SUBS_TOPIC,{method:'POST',headers:{'Content-Type':'text/plain'},body:corpo}),9000); if(r.ok) return true; }catch(e){}
-  }
-  return false;
-}
-async function ativarPush(silencioso){
-  const d=$('pushDesc');
-  try{
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)){ if(!silencioso) d.textContent='Este navegador não aceita avisos com o app fechado. Abra pelo Chrome e toque em "Instalar como app".'; return; }
-    const perm=Notification.permission==='granted'?'granted':(silencioso?'default':await Notification.requestPermission());
-    if(perm!=='granted'){ if(!silencioso) d.textContent='Permissão de notificação negada. Abra as configurações do site no Chrome e permita Notificações.'; return; }
-    if(!silencioso){ d.textContent='Ativando…'; d.classList.remove('ok-txt'); }
-    let reg;
-    try{ reg=await comPrazo(navigator.serviceWorker.ready,8000); }
-    catch(e){ if(!silencioso) d.textContent='O app ainda está carregando. Feche e abra de novo, aí toque em Ativar.'; return; }
-    let pub;
-    try{ pub=(await (await comPrazo(fetch(DADOS+'vapid_public.txt?t='+Date.now(),{cache:'no-store'}),9000)).text()).trim(); }
-    catch(e){ if(!silencioso) d.textContent='Sem conexão para configurar agora. Confira a internet e toque em Ativar de novo.'; return; }
-    if(!/^[A-Za-z0-9_-]{80,}$/.test(pub)){ if(!silencioso) d.textContent='Configuração indisponível no momento. Tente de novo em alguns minutos.'; return; }
-    let sub=await reg.pushManager.getSubscription();
-    if(sub && localStorage.getItem('ac_vapid')!==pub){ try{await sub.unsubscribe();}catch(e){} sub=null; }
-    if(!sub){
-      try{ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)}); }
-      catch(e){ if(!silencioso) d.textContent='O Chrome não ligou os avisos (serviço de push indisponível no aparelho). Verifique o Google Play Services e tente de novo.'; return; }
-    }
-    localStorage.setItem('ac_vapid',pub); localStorage.setItem('ac_push','1');
-    $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost');
-    const ok=await entregarSub(sub,pub);
-    if(ok){ localStorage.removeItem('ac_push_pend'); if(!silencioso){ d.textContent='✅ Ativado neste celular. O vigia confere a cada 15 min. Desligue a economia de bateria do Chrome para o app não atrasar os avisos.'; d.classList.add('ok-txt'); } }
-    else{ localStorage.setItem('ac_push_pend','1'); if(!silencioso){ d.textContent='Não consegui registrar este celular no vigia. Use o app ntfy, inscrito no tópico chuva-morungaba-3ae2d10e28: os avisos saem por lá também.'; } }
-  }catch(e){ if(!silencioso) d.textContent='Não consegui ativar ('+(e.message||e)+'). Toque em Ativar de novo.'; }
-}
-async function entregaPendente(){
-  if(localStorage.getItem('ac_push_pend')!=='1') return;
-  try{ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); const pub=localStorage.getItem('ac_vapid'); if(sub&&pub&&await entregarSub(sub,pub)) localStorage.removeItem('ac_push_pend'); }catch(e){}
-}
 
 /* ---------- Botões ---------- */
 $('cityBtn').onclick=askCity; $('cityInput').addEventListener('keydown',e=>{if(e.key==='Enter')askCity();});
@@ -573,15 +529,8 @@ $('testBtn').onclick=()=>{
   const old=$('alarmDesc').textContent; $('alarmDesc').textContent='🔔 Teste do alarme (é esse som quando chover)';
   setTimeout(()=>{card.classList.remove('alarm-firing');$('alarmDesc').textContent=old;},7500);
 };
-$('pushBtn').onclick=()=>ativarPush(false);
+$('apkBtn').onclick=()=>{ location.href='app/AlertaDeChuva.apk'; };
 $('bannerPlay').onclick=()=>{ playAlarm(); $('pushBanner').classList.add('hidden'); };
-
-/* ---------- Instalar app ---------- */
-let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;});
-$('installBtn').onclick=async()=>{ if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;} else alert('Para instalar:\n\n1. Abra este site no Chrome.\n2. Toque no menu ⋮.\n3. Escolha "Instalar app" ou "Adicionar à tela inicial".'); };
-window.addEventListener('appinstalled',()=>$('installBtn').classList.add('hidden'));
-if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) $('installBtn').classList.add('hidden');
 
 /* ---------- Service worker, push e atualização ---------- */
 if('serviceWorker' in navigator){
@@ -593,9 +542,9 @@ setInterval(()=>{ if(coords) refreshAll(); },5*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&coords) refreshAll(); });
 
 /* ---------- Início ---------- */
-try{ const s=JSON.parse(localStorage.getItem('ac_loc')); if(s&&s.lat) start(s.lat,s.lon,s.label); }catch(e){}
-if(localStorage.getItem('ac_push')==='1'){ $('pushBtn').textContent='Ativado'; $('pushBtn').classList.add('ghost'); ativarPush(true); }
-entregaPendente();
+const NO_APP=new URLSearchParams(location.search).has('app');
+if(NO_APP){ $('apkCard').classList.add('hidden'); $('alarmCard').previousElementSibling.classList.add('hidden'); $('alarmCard').classList.add('hidden'); }
+try{ const s=JSON.parse(localStorage.getItem('ac_loc')); if(s&&s.lat) start(s.lat,s.lon,s.label); else if(NO_APP) start(MORUNGABA.lat,MORUNGABA.lon,'Morungaba, São Paulo'); }catch(e){}
 </script>
 </body>
 </html>
