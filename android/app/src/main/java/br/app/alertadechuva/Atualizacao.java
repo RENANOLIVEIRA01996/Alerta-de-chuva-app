@@ -15,7 +15,7 @@ public class Atualizacao extends BroadcastReceiver {
 
   static void conferir(Context c, boolean forcar) {
     SharedPreferences p = VigiaService.prefs(c); long t = System.currentTimeMillis();
-    if (!forcar && t - p.getLong("viuVersao", 0) < 6 * 3600000L) return;
+    if (!forcar && t - p.getLong("viuVersao", 0) < (MainActivity.visivel ? 10 * 60000L : 6 * 3600000L)) return;
     try {
       JSONObject j = Clima.json(SITE + "app/versao.json?t=" + t / 60000);
       p.edit().putLong("viuVersao", t).putInt("novaCode", j.getInt("code")).putString("novaNome", j.getString("nome")).commit();

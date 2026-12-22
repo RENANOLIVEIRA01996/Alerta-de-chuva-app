@@ -75,12 +75,13 @@ public class MainActivity extends Activity {
       Toast.makeText(this, "Feche o app agora. Toca em 15 segundos.", Toast.LENGTH_LONG).show();
     }).show();
   }
+  String versao() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return "?"; } }
   static String hm(int m) { return String.format(Locale.US, "%d:%02d", m / 60, m % 60); }
   void modoNoite() {
     SharedPreferences p = VigiaService.prefs(this); int[] h = {p.getInt("noiteIni", 1320), p.getInt("noiteFim", 360)};
     LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(22), dp(8), dp(22), 0);
     Switch s = new Switch(this); s.setText("Modo noite ligado"); s.setTextSize(16); s.setChecked(p.getBoolean("noite", true)); s.setMinHeight(dp(48)); l.addView(s);
-    TextView e = new TextView(this); e.setText("Nesse horário, chuva fraca só mostra a notificação. Tempestade, raios e aviso de perigo do INMET tocam sempre."); l.addView(e);
+    TextView e = new TextView(this); e.setText("Nesse horário, chuva fraca só mostra a notificação. Tempestade e raios a até 5 km tocam sempre."); l.addView(e);
     for (int k = 0; k < 2; k++) { final int i = k; String r = i == 0 ? "Começa às " : "Termina às "; Button b = botao(r + hm(h[i]), 0xFF1B2D47, 0xFF6CCBF5, null);
       b.setOnClickListener(v -> new TimePickerDialog(this, (x, a, m) -> { h[i] = a * 60 + m; b.setText(r + hm(h[i])); }, h[i] / 60, h[i] % 60, true).show()); l.addView(b); }
     new AlertDialog.Builder(this).setTitle("Modo noite").setView(l).setNegativeButton("Cancelar", null)
@@ -94,7 +95,7 @@ public class MainActivity extends Activity {
   }
   void atualizar() {
     SharedPreferences p = VigiaService.prefs(this); long ok = p.getLong("ultimaOk", 0);
-    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + p.getString("resumo", "Conferindo a chuva…"));
+    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + "Avisa com chuva a até 5 km · versão " + versao() + "\n" + p.getString("resumo", "Conferindo a chuva…"));
     List<Button> l = new ArrayList<>(); int am = 0xFFFFC94D, pr = 0xFF1A1300;
     if (!temAviso()) l.add(botao("Permitir notificações", am, pr, v -> info()));
     if (!temLocal()) l.add(botao("Permitir localização (usando Morungaba)", am, pr, v -> info()));

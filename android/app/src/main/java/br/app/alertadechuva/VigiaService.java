@@ -108,27 +108,27 @@ public class VigiaService extends Service {
     SharedPreferences p = prefs(this); double[] l = forcado != null ? forcado : local(); long agora = System.currentTimeMillis();
     String resumo; Clima.Alerta c = null; Clima.Radar r = null; boolean temDado = false, prev = false;
     try {
-      r = Clima.radar(l[0], l[1]); c = Clima.decidir(r); temDado = true;
+      r = Clima.radar(l[0], l[1]); c = Clima.decidir(r, agora); temDado = true;
       Log.i(TAG, "radar agora=" + r.agora + " antes=" + r.antes + " forte=" + r.forteAgora + " decisao=" + (c == null ? "nada" : c.texto()));
-      resumo = c != null ? c.texto() : r.agora < 999 ? "Chuva a " + Math.round(r.agora) + " km, sem vir na sua direção." : "Sem chuva em até " + Clima.RAIO + " km.";
+      resumo = c != null ? c.texto() : r.agora < 999 ? "Chuva a " + Math.round(r.agora) + " km. Aviso quando chegar a 5 km." : "Sem chuva em até " + Clima.RAIO + " km.";
     } catch (Exception e) {
       Log.w(TAG, "radar: " + e);
       try { prev = Clima.previsao(l[0], l[1]) >= 0.5; temDado = true; resumo = prev ? "Previsão de chuva para os próximos 45 minutos." : "Sem chuva prevista (radar fora do ar)."; }
       catch (Exception e2) { Log.w(TAG, "previsao: " + e2); resumo = "Sem internet: não consegui conferir a chuva."; }
     }
-    // raios: so consulta o satelite se ha chuva forte na regiao, para economizar internet
+    // raios: so consulta o satelite se ha chuva forte a ate 30 km, para economizar internet
     Raios.Resultado z = null;
-    if (temDado && (r == null || r.forteAgora < 999)) try {
+    if (temDado && (r == null || r.forteAgora <= 30)) try {
       z = Raios.buscar(l[0], l[1], 12);
       Log.i(TAG, "raios perto=" + z.perto + " ate15=" + z.ate15 + " total=" + z.total + " arquivos=" + z.arquivos + " falhas=" + z.falhas);
       if (z.perto <= 80) resumo += " ⚡ Raio a " + Math.max(1, Math.round(z.perto)) + " km.";
     } catch (Exception e) { Log.w(TAG, "raios: " + e); }
 
     boolean teste = forcado != null;
-    int nivel = c == null ? (prev ? 1 : 0) : c.forte ? 2 : 1, tocou = agora - p.getLong("ultimaChuva", 0) > 3600000L || teste ? 0 : p.getInt("nivelTocado", 0);
-    boolean raio = z != null && (z.ate15 >= 2 || z.perto <= 8) && (teste || agora - p.getLong("ultimoRaio", 0) > 3600000L);
+    int nivel = c == null ? 0 : c.forte ? 2 : 1, tocou = agora - p.getLong("ultimaChuva", 0) > 3600000L || teste ? 0 : p.getInt("nivelTocado", 0);
+    boolean raio = z != null && z.perto <= Clima.LIMITE && (teste || agora - p.getLong("ultimoRaio", 0) > 3600000L);
     List<String> fala = new ArrayList<>(); String texto = "";
-    if (nivel > tocou) { texto = c != null ? c.texto() : resumo; fala.addAll(c != null ? c.fala() : Collections.singletonList("v_previsao")); }
+    if (nivel > tocou) { texto = c.texto(); fala.addAll(c.fala()); }
     if (raio) { int km = (int) Math.max(1, Math.round(z.perto)); texto = (texto + " Raios a " + km + " km de você.").trim(); fala.add("v_raios"); fala.add("v_km_" + Math.min(35, km)); }
     if (!fala.isEmpty()) {
       boolean grave = raio || nivel == 2 && nivel > tocou;
@@ -143,7 +143,7 @@ public class VigiaService extends Service {
     }
     if (temDado) e.putLong("ultimaOk", agora);
     e.commit();
-    if (r != null && r.agora <= 60) agendar(this, CHECAR, INTERVALO / 2);   // chuva na regiao: confere a cada 5 min
+    if (r != null && r.agora <= 60) agendar(this, CHECAR, r.agora <= 25 ? 3 * 60000L : INTERVALO / 2);   // chuva perto: a cada 3 min; na regiao: 5 min
     try { avisosInmet(l); } catch (Exception x) { Log.w(TAG, "inmet: " + x); }
     getSystemService(NotificationManager.class).notify(1, fixa());
     Log.i(TAG, "fim da checagem: " + resumo);
@@ -159,8 +159,7 @@ public class VigiaService extends Service {
       String k = a.id + (grave ? "!" : ""); novo.add(k); if (grave) novo.add(a.id);
       if (ja.contains(k)) continue;
       String tit = "⚠️ INMET: " + a.evento + " (" + a.sev + ")";
-      if (grave) alerta(tit, a.risco, 2, Arrays.asList("v_inmet", "v_fique"));
-      else getSystemService(NotificationManager.class).notify(a.id.hashCode(), new Notification.Builder(this, "avisos").setSmallIcon(R.drawable.ic_gota)
+      getSystemService(NotificationManager.class).notify(a.id.hashCode(), new Notification.Builder(this, "avisos").setSmallIcon(R.drawable.ic_gota)
           .setContentTitle(tit).setContentText(a.inicio + " até " + a.fim).setStyle(new Notification.BigTextStyle().bigText(a.inicio + " até " + a.fim + "\n" + a.risco)).setContentIntent(abrir()).setAutoCancel(true).build());
     }
     Log.i(TAG, "inmet avisos no local: " + novo.size());

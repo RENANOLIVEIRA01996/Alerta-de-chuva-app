@@ -88,15 +88,20 @@ class Clima {
       return l;
     }
   }
-  /** Alerta de chuva, ou null se ela nao esta vindo. */
-  static Alerta decidir(Radar r) {
-    double andou = r.antes >= 999 ? 0 : r.antes - r.agora; int min = 0;
-    if (andou >= 4) min = Math.max(5, (int) Math.round(r.agora / (andou / r.minutos) / 5) * 5);
-    if (min > 90) min = 0;
-    if (!(r.agora <= 10 || (r.agora <= 35 && min > 0))) return null;
-    Alerta a = new Alerta(); a.km = (int) Math.max(1, Math.round(r.agora)); a.min = min; a.chovendo = r.agora <= 3;
-    a.forte = r.forteAgora <= Math.max(10, r.agora + 10);
-    if (a.chovendo && a.forte && r.forteAgora > 5) { a.chovendo = false; a.km = (int) Math.round(r.forteAgora); a.min = 0; }   // garoa aqui, forte ao lado
+  static final double LIMITE = 5;   // km: so alerta com chuva dentro deste raio
+  /** Quanto a chuva andou desde a foto do radar, que chega alguns minutos atrasada. So vale para chuva ja perto e se aproximando. */
+  static double andouDesdeFoto(Radar r, long agoraMs) {
+    double andou = r.antes >= 999 ? 0 : r.antes - r.agora;
+    if (andou < 4 || r.agora > 12) return 0;
+    return andou / r.minutos * Math.max(0, Math.min(12, (agoraMs - r.hora) / 60000.0));
+  }
+  /** Alerta de chuva, ou null se ela esta a mais de 5 km. */
+  static Alerta decidir(Radar r, long agoraMs) {
+    double desc = andouDesdeFoto(r, agoraMs), perto = Math.max(0, r.agora - desc), forte = Math.max(0, r.forteAgora - desc);
+    if (perto > LIMITE) return null;
+    Alerta a = new Alerta(); a.forte = forte <= LIMITE; double d = a.forte ? forte : perto;
+    a.chovendo = d <= 2; a.km = (int) Math.max(1, Math.round(d));
+    if (!a.chovendo && desc > 0) a.min = 5;
     return a;
   }
 
