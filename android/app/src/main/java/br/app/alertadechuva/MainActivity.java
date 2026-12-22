@@ -73,13 +73,16 @@ public class MainActivity extends Activity {
     if (p.isEmpty()) iniciar(); else requestPermissions(p.toArray(new String[0]), 1);
   }
   boolean temLocal() { return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
+  boolean temSempre() { return Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED; }
   boolean temAviso() { return Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED; }
   boolean semBateria() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
   void iniciar() {
     VigiaService.prefs(this).edit().putBoolean("ligado", true).apply(); VigiaService.enviar(this, VigiaService.CHECAR);
     if (web.getUrl() == null) web.loadUrl(SITE + "&km=" + new Ajustes(this).km());
   }
-  @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) { iniciar(); if (!semBateria()) bateria(); }
+  @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {
+    if (r == 2) { VigiaService.enviar(this, VigiaService.CHECAR); if (!temSempre()) info(); return; }
+    iniciar(); if (!semBateria()) bateria(); }
   void bateria() { try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { info(); } }
   void info() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
   void autoInicio() {
@@ -106,6 +109,7 @@ public class MainActivity extends Activity {
     List<Button> l = new ArrayList<>(); int am = 0xFFFFC94D, pr = 0xFF1A1300;
     if (!temAviso()) l.add(botao("Permitir notificações", am, pr, v -> info()));
     if (!temLocal()) l.add(botao("Permitir localização (usando Morungaba)", am, pr, v -> info()));
+    else if (!temSempre()) l.add(botao("Permitir localização o tempo todo", am, pr, v -> requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 2)));
     if (!semBateria()) l.add(botao("Permitir funcionar com a tela apagada", am, pr, v -> bateria()));
     if ("xiaomi redmi poco".contains(Build.MANUFACTURER.toLowerCase(Locale.ROOT)) && !p.getBoolean("autoVisto", false)) l.add(botao("Ligar início automático", am, pr, v -> autoInicio()));
     if (Atualizacao.disponivel(this)) l.add(botao("Atualizar para a versão " + p.getString("novaNome", "nova"), 0xFF4CC9F0, pr, v -> instalarNova()));

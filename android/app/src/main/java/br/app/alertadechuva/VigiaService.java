@@ -88,17 +88,20 @@ public class VigiaService extends Service {
     if (podeLocal()) try {
       LocationManager m = getSystemService(LocationManager.class); Location melhor = null;
       for (String s : m.getProviders(true)) { Location l = m.getLastKnownLocation(s); if (l != null && (melhor == null || l.getTime() > melhor.getTime())) melhor = l; }
-      if ((melhor == null || System.currentTimeMillis() - melhor.getTime() > 3 * 60000L) && m.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+      if ((melhor == null || System.currentTimeMillis() - melhor.getTime() > 3 * 60000L) && !m.getProviders(true).isEmpty()) {
+        List<String> tem = m.getProviders(true); String fonte = tem.contains("fused") ? "fused" : tem.contains("network") ? "network" : tem.get(0);
         CountDownLatch t = new CountDownLatch(1); Location[] r = {null};
         LocationListener o = new LocationListener() {
           public void onLocationChanged(Location l) { r[0] = l; t.countDown(); }
           public void onProviderEnabled(String s) {} public void onProviderDisabled(String s) {} public void onStatusChanged(String s, int x, Bundle b) {}
         };
-        m.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, o, Looper.getMainLooper());
+        m.requestLocationUpdates(fonte, 0, 0, o, Looper.getMainLooper());
         t.await(10, TimeUnit.SECONDS); m.removeUpdates(o); if (r[0] != null) melhor = r[0];
+        Log.i(TAG, "localizacao nova por " + fonte + ": " + (r[0] != null));
       }
       if (melhor != null) p.edit().putString("lat", "" + melhor.getLatitude()).putString("lon", "" + melhor.getLongitude()).apply();
     } catch (Exception e) { Log.w(TAG, "localizacao: " + e); }
+    Log.i(TAG, "local=" + p.getString("lat", "padrao") + "," + p.getString("lon", ""));
     return new double[]{Double.parseDouble(p.getString("lat", "-22.87914")), Double.parseDouble(p.getString("lon", "-46.79575"))};
   }
 
