@@ -1,0 +1,8 @@
+    <boolean name="noiteTudo" value="true" />
+    <boolean name="vibrar" value="false" />
+    <int name="km" value="22" />
+    <int name="m_fraca" value="1" />
+    <int name="m_raio" value="0" />
+    <int name="noiteIni" value="1320" />
+    <int name="vezes" value="3" />
+    <int name="volume" value="20" />

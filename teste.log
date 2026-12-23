@@ -1,0 +1,98 @@
+restarting adbd as root
+OK
+== S: ajustes ficam salvos
+Performing Streamed Install
+Success
+Added: br.app.alertadechuva
+/sdcard/u.xml: 1 file pulled, 0 skipped. 2.9 MB/s (4618 bytes in 0.002s)
+toque 'Ajustes' em 235 215
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.0 MB/s (7124 bytes in 0.001s)
+barra Volume em 95 195
+/sdcard/u.xml: 1 file pulled, 0 skipped. 14.7 MB/s (7124 bytes in 0.000s)
+toque 'Repetir a sirene' em 160 245
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.0 MB/s (5684 bytes in 0.000s)
+toque '3 vezes' em 160 379
+/sdcard/u.xml: 1 file pulled, 0 skipped. 6.2 MB/s (7126 bytes in 0.001s)
+toque 'Vibrar' em 160 297
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.1 MB/s (7127 bytes in 0.001s)
+['Volume: 20%', 'Repetir a sirene: 3 vezes', 'Chuva a até: 5 km'] chaves ['false']
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.3 MB/s (7252 bytes in 0.001s)
+barra Chuva a até em 186 134
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.0 MB/s (6940 bytes in 0.001s)
+toque 'Chuva fraca:' em 160 37
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.8 MB/s (6061 bytes in 0.000s)
+toque 'Só notificação' em 160 307
+/sdcard/u.xml: 1 file pulled, 0 skipped. 12.2 MB/s (6940 bytes in 0.001s)
+toque 'Raios:' em 160 128
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.4 MB/s (6055 bytes in 0.001s)
+toque 'Desligado' em 160 259
+/sdcard/u.xml: 1 file pulled, 0 skipped. 9.4 MB/s (6937 bytes in 0.001s)
+['Chuva fraca: Só notificação', 'Chuva forte: Sirene e voz', 'Raios: Desligado', 'Aviso de perigo do INMET: Só notificação', 'Para de tocar às: 22:00', 'Volta a tocar às: 6:00', 'Nesse horário: Só chuva forte e raios tocam'] chaves ['true']
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.8 MB/s (6937 bytes in 0.001s)
+toque 'Para de tocar' em 160 355
+/sdcard/u.xml: 1 file pulled, 0 skipped. 25.8 MB/s (15384 bytes in 0.001s)
+toque 'OK' em 260 502
+/sdcard/u.xml: 1 file pulled, 0 skipped. 12.7 MB/s (6937 bytes in 0.001s)
+toque 'Nesse horário' em 160 459
+/sdcard/u.xml: 1 file pulled, 0 skipped. 8.7 MB/s (5355 bytes in 0.001s)
+toque 'Nada toca' em 160 355
+/sdcard/u.xml: 1 file pulled, 0 skipped. 8.9 MB/s (6917 bytes in 0.001s)
+['Chuva fraca: Só notificação', 'Chuva forte: Sirene e voz', 'Raios: Desligado', 'Aviso de perigo do INMET: Só notificação', 'Para de tocar às: 22:00', 'Volta a tocar às: 6:00', 'Nesse horário: Nada toca'] chaves ['true']
+/sdcard/u.xml: 1 file pulled, 0 skipped. 12.5 MB/s (6917 bytes in 0.001s)
+toque 'Salvar' em 160 602
+    <boolean name="noiteTudo" value="true" />
+    <boolean name="vibrar" value="false" />
+    <int name="km" value="22" />
+    <int name="m_fraca" value="1" />
+    <int name="m_raio" value="0" />
+    <int name="noiteIni" value="1320" />
+    <int name="vezes" value="3" />
+    <int name="volume" value="20" />
+-- processo morto, sirene tocada, celular reiniciado
+restarting adbd as root
+/sdcard/u.xml: 1 file pulled, 0 skipped. 0.1 MB/s (4619 bytes in 0.042s)
+toque 'Ajustes' em 235 215
+/sdcard/u.xml: 1 file pulled, 0 skipped. 10.2 MB/s (7128 bytes in 0.001s)
+['Volume: 20%', 'Repetir a sirene: 3 vezes', 'Chuva a até: 22 km'] chaves ['false']
+/sdcard/u.xml: 1 file pulled, 0 skipped. 13.4 MB/s (6917 bytes in 0.000s)
+['Chuva fraca: Só notificação', 'Chuva forte: Sirene e voz', 'Raios: Desligado', 'Aviso de perigo do INMET: Só notificação', 'Para de tocar às: 22:00', 'Volta a tocar às: 6:00', 'Nesse horário: Nada toca'] chaves ['true']
+/sdcard/u.xml: 1 file pulled, 0 skipped. 11.7 MB/s (6917 bytes in 0.001s)
+['Chuva fraca: Só notificação', 'Chuva forte: Sirene e voz', 'Raios: Desligado', 'Aviso de perigo do INMET: Só notificação', 'Para de tocar às: 22:00', 'Volta a tocar às: 6:00', 'Nesse horário: Nada toca'] chaves ['true']
+AJUSTES IGUAIS
+Performing Streamed Install
+Success
+IGUAIS DEPOIS DE ATUALIZAR
+          timestamp=2026-12-23 00:36:20.236 pid=4177 realUid=99000 packageUid=10192 definingUid=10134 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
+          timestamp=2026-12-23 00:36:20.228 pid=3373 realUid=10192 packageUid=10192 definingUid=10192 user=0
+          process=br.app.alertadechuva reason=16 (PACKAGE UPDATED) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=14MB rss=88MB description=stop br.app.alertadechuva due to installPackageLI state=empty trace=null
+12-23 00:36:20.228   513   542 I ActivityManager: Killing 3373:br.app.alertadechuva/u0a192 (adj 0): stop br.app.alertadechuva due to installPackageLI
+12-23 00:36:20.228   513   542 I am_kill : [0,3373,br.app.alertadechuva,0,stop br.app.alertadechuva due to installPackageLI]
+--------- beginning of main
+12-23 00:34:53.556  3373  3373 I AlertaChuva: acao=checar
+12-23 00:35:01.685  3373  3456 I AlertaChuva: localizacao nova por network: false
+12-23 00:35:09.688  3373  3456 I AlertaChuva: localizacao nova por fused: false
+12-23 00:35:13.999  3373  3456 I AlertaChuva: localizacao nova por gps: true
+12-23 00:35:13.999  3373  3456 I AlertaChuva: local=-22.879138333333334,-46.795748333333336
+12-23 00:35:15.743  3373  3456 I AlertaChuva: radar agora=1.2377094919363778 antes=1.2377094919363778 forte=30.814222290406093 decisao=Chuva na sua localização.
+12-23 00:35:15.745  3373  3456 I AlertaChuva: ALERTA modo=1 calado=true Chuva na sua localização. fala=[]
+12-23 00:35:30.962  3373  3456 W AlertaChuva: inmet: java.net.SocketTimeoutException: failed to connect to apiprevmet3.inmet.gov.br/201.57.198.188 (port 443) from /10.0.2.16 (port 51444) after 15000ms
+12-23 00:35:30.963  3373  3456 I AlertaChuva: fim da checagem: Chuva na sua localização.
+12-23 00:35:51.174  3373  3373 I AlertaChuva: acao=checar
+12-23 00:35:51.180  3373  3456 I AlertaChuva: local=-22.8791383,-46.7957483
+12-23 00:35:51.980  3373  3456 I AlertaChuva: radar agora=1.2377138732126687 antes=1.2377138732126687 forte=30.81422668471575 decisao=Chuva na sua localização.
+12-23 00:35:51.982  3373  3456 I AlertaChuva: ALERTA modo=1 calado=true Chuva na sua localização. fala=[]
+12-23 00:35:56.078  3373  4195 I AlertaChuva: mapa: nome.json direto da fonte, 31 bytes
+12-23 00:36:02.807  3373  4187 I AlertaChuva: mapa: raios.json direto da fonte, 33409 bytes
+12-23 00:36:03.092  3373  4193 I AlertaChuva: mapa: raios.json direto da fonte, 33409 bytes
+12-23 00:36:06.996  3373  3456 W AlertaChuva: inmet: java.net.SocketTimeoutException: failed to connect to apiprevmet3.inmet.gov.br/201.57.198.188 (port 443) from /10.0.2.16 (port 48150) after 15000ms
+12-23 00:36:06.998  3373  3456 I AlertaChuva: fim da checagem: Chuva na sua localização.
+12-23 00:36:07.206  3373  4191 W AlertaChuva: mapa: java.net.SocketTimeoutException: failed to connect to apiprevmet3.inmet.gov.br/201.57.198.188 (port 443) from /10.0.2.16 (port 48158) after 15000ms
+12-23 00:36:11.013  3373  4189 W AlertaChuva: mapa: java.net.SocketTimeoutException: failed to connect to apiprevmet3.inmet.gov.br/201.57.198.188 (port 443) from /10.0.2.16 (port 48162) after 15000ms
+12-23 00:36:20.762  4510  4510 I AlertaChuva: acao=checar
+12-23 00:36:20.766  4510  4536 I AlertaChuva: local=-22.879138333333334,-46.795748333333336
+12-23 00:36:22.559  4510  4536 I AlertaChuva: radar agora=1.2377094919363778 antes=1.2377094919363778 forte=30.814222290406093 decisao=Chuva na sua localização.
+12-23 00:36:22.561  4510  4536 I AlertaChuva: ALERTA modo=1 calado=true Chuva na sua localização. fala=[]
+Success
