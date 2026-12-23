@@ -229,10 +229,7 @@ public class VigiaService extends Service {
     if (som != null) { try { som.stop(); } catch (Exception e) {} som.release(); som = null; }
     getSystemService(Vibrator.class).cancel();
     if (volumeAntes >= 0) {
-      AudioManager am = getSystemService(AudioManager.class); int v = am.getStreamVolume(AudioManager.STREAM_ALARM);
-      // mexeu no botao de volume enquanto tocava: guarda como o novo volume do alerta
-      if (v != volumePosto) prefs(this).edit().putInt("volume", Math.round(v * 100f / am.getStreamMaxVolume(AudioManager.STREAM_ALARM))).apply();
-      try { am.setStreamVolume(AudioManager.STREAM_ALARM, volumeAntes, 0); } catch (SecurityException e) {} volumeAntes = -1;
+      try { getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_ALARM, volumeAntes, 0); } catch (SecurityException e) {} volumeAntes = -1;
     }
   }
   @Override public void onDestroy() { pararSom(); fila.shutdown(); }

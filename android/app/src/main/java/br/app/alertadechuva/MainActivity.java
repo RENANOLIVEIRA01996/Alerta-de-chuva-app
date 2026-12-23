@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
   }
   void atualizar() {
     SharedPreferences p = VigiaService.prefs(this); long ok = p.getLong("ultimaOk", 0);
-    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + "Avisa com chuva a até " + new Ajustes(this).km() + " km · versão " + versao() + "\n" + p.getString("resumo", "Conferindo a chuva…"));
+    estado.setText((ok > 0 && System.currentTimeMillis() - ok < 30 * 60000L ? "✅ Vigia ligado, mesmo com o app fechado\n" : "⏳ Vigia ligado, aguardando dados\n") + "Avisa com chuva a até " + new Ajustes(this).km() + " km · volume " + new Ajustes(this).volume() + "%" + (p.getBoolean("noite", true) ? " · silêncio " + hm(new Ajustes(this).ini()) + " às " + hm(new Ajustes(this).fim()) : "") + " · versão " + versao() + "\n" + p.getString("resumo", "Conferindo a chuva…"));
     List<Button> l = new ArrayList<>(); int am = 0xFFFFC94D, pr = 0xFF1A1300;
     if (!temAviso()) l.add(botao("Permitir notificações", am, pr, v -> info()));
     if (!temLocal()) l.add(botao("Permitir localização (usando Morungaba)", am, pr, v -> info()));

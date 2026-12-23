@@ -13,6 +13,24 @@ toca(){ local c=$(xy "$1"); echo "toque '$1' em $c"; [ -n "$c" ] && adb shell in
 fecha(){ adb shell input keyevent HOME; T=$(adb shell dumpsys activity recents | grep -oE "Task\{[^ ]+ #[0-9]+ [^}]*$P" | grep -oE "#[0-9]+" | head -1 | tr -d '#'); [ -n "$T" ] && adb shell am stack remove $T; }
 logs(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -E "timestamp|reason=|description" | head -12; adb logcat -d -b system,events | grep -iE "killing|am_kill|am_anr|lowmem|am_crash" | grep $P | tail -5; adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
 adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.79575 -22.87914
+echo "== S: ajustes ficam salvos"
+adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 35
+ler(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml saida/ui.xml >/dev/null; python3 -c "
+import re;s=open('saida/ui.xml').read();print([x for x in re.findall(r'text=\"([^\"]+)',s) if re.search(r'Volume:|sirene:|até:|fraca:|forte:|Raios:|INMET:|às:|horário:|Avisa com',x)], 'chaves', re.findall(r'checkable=\"true\" checked=\"(\w+)',s))"; }
+desliza(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml saida/ui.xml >/dev/null; c=$(python3 -c "
+import re;s=open('saida/ui.xml').read();a=list(map(int,re.search(r'content-desc=\"$1\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s).groups()));print(int(a[0]+(a[2]-a[0])*$2),(a[1]+a[3])//2)"); echo "barra $1 em $c"; adb shell input tap $c; sleep 1; }
+sobe(){ adb shell input swipe 160 480 160 130 600; sleep 2; }
+abre(){ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; toca Ajustes; sleep 2; }
+abre; desliza Volume 0.25; toca "Repetir a sirene"; toca "3 vezes"; toca Vibrar; ler; foto s1
+sobe; desliza "Chuva a até" 0.6; sobe; toca "Chuva fraca:"; toca "Só notificação"; toca "Raios:"; toca "Desligado"; ler; sobe; sobe; toca "Para de tocar"; toca "OK"; toca "Nesse horário"; toca "Nada toca"; ler; foto s2; toca Salvar; sleep 1; foto s3
+adb shell am start-foreground-service -n $S -a teste >/dev/null; sleep 5; adb shell am start-foreground-service -n $S -a parar >/dev/null; sleep 2
+adb shell "cat /data/data/$P/shared_prefs/vigia.xml" | grep -E '"(volume|vezes|vibrar|km|m_|noite)' | sort > saida/antes.txt; cat saida/antes.txt
+echo "-- processo morto, sirene tocada, celular reiniciado"; adb shell am force-stop $P; adb reboot; adb wait-for-device; sleep 60; adb root; sleep 5; adb wait-for-device; adb shell input keyevent 82; sleep 10
+abre; ler; sobe; sobe; ler; sobe; sobe; ler
+adb shell "cat /data/data/$P/shared_prefs/vigia.xml" | grep -E '"(volume|vezes|vibrar|km|m_|noite)' | sort | diff - saida/antes.txt && echo "AJUSTES IGUAIS"
+adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk; sleep 5; adb shell "cat /data/data/$P/shared_prefs/vigia.xml" | grep -E '"(volume|vezes|vibrar|km|m_|noite)' | sort | diff - saida/antes.txt && echo "IGUAIS DEPOIS DE ATUALIZAR"
+logs; adb uninstall $P
+[ -f android/teste/completo ] || exit 0
 echo "== A: sons com o app fechado (debug)"
 adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES deny
 adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 40; foto 1-aberto
