@@ -14,7 +14,7 @@ fecha(){ adb shell input keyevent HOME; T=$(adb shell dumpsys activity recents |
 logs(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -E "timestamp|reason=|description" | head -12; adb logcat -d -b system,events | grep -iE "killing|am_kill|am_anr|lowmem|am_crash" | grep $P | tail -5; adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
 aud2(){ adb shell dumpsys audio | grep -iE 'usage=USAGE_ALARM' | grep -c state:started; }
 topo(){ adb shell dumpsys activity activities | grep -m1 topResumedActivity; }
-adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.6936 -22.8156; adb shell wm size; adb shell wm density; adb shell settings put system screen_off_timeout 600000
+adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.6936 -22.8156; adb shell wm size 1080x1920; adb shell wm density 440; adb shell settings put system screen_off_timeout 600000
 aba(){ adb shell input tap $1 1829; sleep 2; }
 rola(){ adb shell input swipe 40 1350 40 500 500; sleep 2; }
 echo "== N: telas novas"
