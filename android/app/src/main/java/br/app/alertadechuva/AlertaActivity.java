@@ -47,7 +47,7 @@ public class AlertaActivity extends Activity {
   void mostrar(Intent i) {
     String t = i.getStringExtra("titulo"), x = i.getStringExtra("texto"); if (x == null) x = ""; if (t == null) t = "";
     titulo.setText(t);
-    Matcher m = Pattern.compile("a (\\d+) km").matcher(x);
+    Matcher m = Pattern.compile("^(?:Chuva|Chuva forte|Raios) a (\\d+) km").matcher(x);   // distancia do que vem primeiro: a chuva
     boolean km = m.find(); String n = km ? m.group(1) + " km" : x.startsWith("Chuva") || x.startsWith("Está") ? "Chovendo" : t.startsWith("INMET") ? "Perigo" : "Alerta";
     if (km) { android.text.SpannableString z = new android.text.SpannableString(n); z.setSpan(new android.text.style.RelativeSizeSpan(.37f), n.length() - 3, n.length(), 0); numero.setText(z); } else numero.setText(n);
     numero.setTextSize(TypedValue.COMPLEX_UNIT_DIP, km ? 140 : 66);

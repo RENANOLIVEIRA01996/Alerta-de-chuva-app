@@ -193,7 +193,8 @@ public class VigiaService extends Service {
   /** Modos em Ajustes.MODOS. calado = notificacao sem nenhum som (horario de silencio). */
   void alerta(String titulo, String texto, int modo, boolean calado, List<String> fala) {
     boolean toca = modo > 1 && !calado; Ajustes aj = new Ajustes(this);
-    Notification.Builder b = new Notification.Builder(this, calado ? "noite" : toca ? "sirene" : "avisos").setSmallIcon(R.drawable.ic_gota)
+    Notification.Builder b = new Notification.Builder(this, calado || modo == 3 && MainActivity.visivel ? "noite" : toca ? "sirene" : "avisos")   // com o app aberto a tela cheia ja aparece
+        .setSmallIcon(R.drawable.ic_gota)
         .setContentTitle(titulo).setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(abrir()).setAutoCancel(true);
     if (toca) b.setCategory(Notification.CATEGORY_ALARM).setDeleteIntent(pend(this, PARAR)).addAction(new Notification.Action.Builder(null, "Parar o som", pend(this, PARAR)).build());
     if (modo == 3 && toca) {   // tela cheia: acende o celular e mostra o botao de parar
