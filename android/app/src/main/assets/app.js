@@ -36,7 +36,7 @@ function pintarAgora(){
   else if(s.modo==='aqui'){t='Chovendo';fr=(s.forte?'Chuva forte':'Chuva')+' na sua localização.'+raio;}
   else{ pal=false; t=s.km; const q=s.forte?'Chuva forte':'Chuva'; fr=E.tVindo&&E.tMin>0&&E.tMin<=90?`${q} vindo para cá, perto das ${hm(new Date(E.tHora+E.tMin*60000))}.`:`${q} ${LADOS[Math.round(E.tDir/45)%8]}, ${s.km<=10?'perto de você':'sem vir para cá'}.`; fr+=raio; }
   const chave=t+pal; if(g.dataset.k!==chave){ g.dataset.k=chave; g.className=pal?'palavra':''; g.textContent=t; if(!pal) g.append(el('small','', 'km')); }
-  f.textContent=fr; $('cidade').textContent=cidade||'Sua localização';
+  f.textContent=fr.replace(/(\d+) km/g,'$1\u00a0km'); $('cidade').textContent=cidade||'Sua localização';
   $('mapaT').textContent=s.modo==='longe'?`Chuva a ${s.km} km, ${LADOS[Math.round(E.tDir/45)%8]}`:s.modo==='aqui'?'Chovendo na sua localização':s.modo==='limpo'?'Sem chuva por perto':'Mapa da chuva';
   $('vigia').textContent=(E.ultimaOk&&Date.now()-E.ultimaOk<30*60000?`Vigia ligado, mesmo com o app fechado. Última conferência às ${hm(new Date(E.ultimaOk))}. `:'Vigia ligado, aguardando dados. ')+`O alerta toca com chuva a até ${E.km} km. Versão ${E.versao}.`;
   Cena.mostrar(s, E.km, clima?clima.current.is_day===0:(new Date().getHours()<6||new Date().getHours()>=19), clima?clima.current.cloud_cover:0);

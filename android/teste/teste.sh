@@ -14,17 +14,18 @@ fecha(){ adb shell input keyevent HOME; T=$(adb shell dumpsys activity recents |
 logs(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -E "timestamp|reason=|description" | head -12; adb logcat -d -b system,events | grep -iE "killing|am_kill|am_anr|lowmem|am_crash" | grep $P | tail -5; adb logcat -d -s AlertaChuva AndroidRuntime:E; adb logcat -c; }
 aud2(){ adb shell dumpsys audio | grep -iE 'usage=USAGE_ALARM' | grep -c state:started; }
 topo(){ adb shell dumpsys activity activities | grep -m1 topResumedActivity; }
-adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.6936 -22.8156; adb shell wm size 1080x2280; adb shell wm density 440; adb shell settings put system screen_off_timeout 600000
+adb root; sleep 4; adb wait-for-device; adb emu geo fix -46.6936 -22.8156; adb shell wm size; adb shell wm density; adb shell settings put system screen_off_timeout 600000
+aba(){ adb shell input tap $1 1829; sleep 2; }
+rola(){ adb shell input swipe 40 1350 40 500 500; sleep 2; }
 echo "== N: telas novas"
 adb install -g android/app/build/outputs/apk/debug/app-debug.apk; adb shell dumpsys deviceidle whitelist +$P; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb logcat -c; adb shell am start-foreground-service -n $S -a checar --es ajuste m_fraca=2,m_forte=1,m_raio=1 >/dev/null; sleep 5; adb shell am start -W -n $P/.MainActivity | grep TotalTime; sleep 45; foto n1-agora
-adb shell input swipe 540 1800 540 700 400; sleep 2; foto n2-rolado
-toca "^Mapa"; sleep 9; foto n3-mapa; toca "^Semana"; sleep 2; foto n4-semana; toca "^Ajustes"; sleep 2; foto n5-ajustes
-adb shell input swipe 540 1700 540 500 600; sleep 2; foto n6; toca "^Toque curto"; sleep 1; foto n6-opcao; toca "^Sirene e voz"; sleep 1; toca "^Salvar"; sleep 1; foto n7-salvo; sleep 2
+rola; foto n2-rolado; aba 405; sleep 8; foto n3-mapa; aba 675; foto n4-semana; aba 945; foto n5-ajustes
+rola; foto n6; toca "^Toque curto"; sleep 1; foto n6-opcao; toca "^Sirene e voz"; sleep 1; toca "^Salvar"; sleep 1; foto n7-salvo; sleep 2
 adb shell "cat /data/data/$P/shared_prefs/vigia.xml" | grep -E '"m_|noite|"volume'
-echo "== T: alerta com a tela apagada"; adb shell am start-foreground-service -n $S -a checar --es ajuste m_forte=3 >/dev/null; adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; toca "^Ajustes"; adb shell input swipe 540 1500 540 1150 500; sleep 1; toca "^Escolher"; sleep 1; toca "^Chuva forte"; fecha; adb shell input keyevent SLEEP; sleep 16; echo "tocando: $(aud2)"; adb shell dumpsys power | grep -m1 mWakefulness=; topo; foto t1-alerta; toca "^Parar o som"; echo "depois de parar: $(aud2)"; sleep 1; topo
+echo "== T: alerta com a tela apagada"; adb shell am start-foreground-service -n $S -a checar --es ajuste m_forte=3 >/dev/null; sleep 20; adb shell am start -n $P/.MainActivity >/dev/null; sleep 2; aba 945; toca "^Escolher"; sleep 1; toca "^Chuva forte"; fecha; adb shell input keyevent SLEEP; sleep 16; echo "tocando: $(aud2)"; adb shell dumpsys power | grep -m1 mWakefulness=; topo; foto t1-alerta; toca "^Parar o som"; echo "depois de parar: $(aud2)"; sleep 1; topo
 logs
 echo "== V: chuva de verdade na tela"; LL=$(python3 android/teste/onde_chove.py fraca 2>/dev/null); echo "local: $LL"; set -- $LL
-adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; toca "^Agora"
+adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; aba 135
 for d in 0 0.12 0.35; do adb shell am start-foreground-service -n $S -a checar --es ajuste m_fraca=1,m_forte=1,m_raio=1 --es lat "' $(python3 -c "print($1-$d)")'" --es lon "' $2'" >/dev/null; sleep 30; foto v-$d; done; logs | grep -E "radar agora|FATAL|pagina|falha|Exception"; adb uninstall $P
 if [ -f android/teste/completo ]; then
 echo "== B: raios de verdade"; LL=$(python3 android/teste/onde_raio.py); echo "local: $LL"; set -- $LL
