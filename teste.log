@@ -1,0 +1,154 @@
+restarting adbd as root
+OK
+== N: telas novas
+Performing Streamed Install
+Success
+Added: br.app.alertadechuva
+TotalTime: 2894
+/sdcard/u.xml: 1 file pulled, 0 skipped. 1.4 MB/s (1765 bytes in 0.001s)
+toque '^Toque curto' em 
+/sdcard/u.xml: 1 file pulled, 0 skipped. 29.2 MB/s (21139 bytes in 0.001s)
+toque '^Sirene e voz' em 
+/sdcard/u.xml: 1 file pulled, 0 skipped. 30.9 MB/s (21139 bytes in 0.001s)
+toque '^Salvar' em 540 1626
+    <int name="m_fraca" value="2" />
+    <int name="m_raio" value="1" />
+    <int name="m_forte" value="1" />
+== T: alerta com a tela apagada
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/u.xml: 1 file pulled, 0 skipped. 0.5 MB/s (21076 bytes in 0.043s)
+toque '^Escolher' em 
+/sdcard/u.xml: 1 file pulled, 0 skipped. 0.5 MB/s (21076 bytes in 0.043s)
+toque '^Chuva forte' em 0 0
+tocando: 0
+  mWakefulness=Asleep
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/u.xml: 1 file pulled, 0 skipped. 25.0 MB/s (21076 bytes in 0.001s)
+toque '^Parar o som' em 
+depois de parar: 0
+--------- beginning of main
+01-02 18:32:54.356  3556  3556 I AlertaChuva: acao=checar
+01-02 18:33:01.565  3556  3556 I AlertaChuva: acao=checar
+01-02 18:33:01.711  3556  4203 I AlertaChuva: versao atual=8 site=7
+01-02 18:33:03.165  3556  4123 I AlertaChuva: mapa: nome.json direto da fonte, 28 bytes
+01-02 18:33:03.335  3556  3636 I AlertaChuva: localizacao nova por network: false
+01-02 18:33:05.775  3556  4121 I AlertaChuva: mapa: alertas.json direto da fonte, 29164 bytes
+01-02 18:33:11.359  3556  3636 I AlertaChuva: localizacao nova por fused: false
+01-02 18:33:14.998  3556  3636 I AlertaChuva: localizacao nova por gps: true
+01-02 18:33:14.998  3556  3636 I AlertaChuva: local=-22.815598333333334,-46.6936
+01-02 18:33:16.703  3556  3636 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:33:19.120  3556  3636 I AlertaChuva: raios perto=3.1602357417904576 ate15=37 total=17436 arquivos=36 falhas=0
+01-02 18:33:19.125  3556  3636 I AlertaChuva: ALERTA modo=1 calado=false Chuva forte na sua localização. Raios a 3 km de você. fala=[]
+01-02 18:33:21.446  3556  3636 I AlertaChuva: inmet avisos no local: 3
+01-02 18:33:21.480  3556  3636 I AlertaChuva: fim da checagem: Chuva forte na sua localização. Raio a 3 km.
+01-02 18:33:21.537  3556  3636 I AlertaChuva: local=-22.815598333333334,-46.6936
+01-02 18:33:23.554  3556  3636 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:33:23.645  3556  3636 I AlertaChuva: raios perto=3.1602357417904576 ate15=37 total=17436 arquivos=36 falhas=0
+01-02 18:33:24.234  3556  3636 I AlertaChuva: inmet avisos no local: 3
+01-02 18:33:24.242  3556  3636 I AlertaChuva: fim da checagem: Chuva forte na sua localização. Raio a 3 km.
+01-02 18:33:56.532  3556  4123 I AlertaChuva: mapa: raios.json direto da fonte, 160566 bytes
+01-02 18:34:28.665  3556  3556 I AlertaChuva: acao=checar
+01-02 18:34:28.669  3556  3636 I AlertaChuva: local=-22.815598333333334,-46.6936
+01-02 18:34:30.720  3556  3636 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:34:31.864  3556  3636 I AlertaChuva: raios perto=3.1602357417904576 ate15=42 total=18059 arquivos=37 falhas=0
+01-02 18:34:33.409  3556  3636 I AlertaChuva: inmet avisos no local: 3
+01-02 18:34:33.411  3556  3636 I AlertaChuva: fim da checagem: Chuva forte na sua localização. Raio a 3 km.
+01-02 18:34:34.038  3556  3556 I AlertaChuva: acao=checar
+01-02 18:34:34.043  3556  3636 I AlertaChuva: local=-22.815598333333334,-46.6936
+01-02 18:34:36.053  3556  3636 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:34:36.131  3556  3636 I AlertaChuva: raios perto=3.1602357417904576 ate15=42 total=18059 arquivos=37 falhas=0
+01-02 18:34:36.620  3556  3636 I AlertaChuva: inmet avisos no local: 3
+01-02 18:34:36.622  3556  3636 I AlertaChuva: fim da checagem: Chuva forte na sua localização. Raio a 3 km.
+== V: chuva de verdade na tela
+local: -22.05 -46.8182
+01-02 18:35:31.694  3556  3636 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:35:32.885  3556  3636 I AlertaChuva: raios perto=3.1602357417904576 ate15=44 total=18243 arquivos=37 falhas=0
+01-02 18:35:37.475  3556  3636 I AlertaChuva: radar agora=1.1340753446367404 antes=1.1340753446367404 forte=21.511193492101807 decisao=Chuva na sua localização.
+01-02 18:35:37.551  3556  3636 I AlertaChuva: raios perto=27.83250459062727 ate15=0 total=18243 arquivos=37 falhas=0
+01-02 18:36:06.813  3556  3636 I AlertaChuva: radar agora=2.0263789439318245 antes=1.1612331316134836 forte=19.51497639414759 decisao=Chuva a 2 km de você.
+01-02 18:36:07.826  3556  3636 I AlertaChuva: raios perto=23.37830521337137 ate15=0 total=17252 arquivos=35 falhas=0
+01-02 18:36:37.403  3556  3636 I AlertaChuva: radar agora=1.2274125302501016 antes=1.2274125302501016 forte=5.30626623993743 decisao=Chuva na sua localização.
+01-02 18:36:38.526  3556  3636 I AlertaChuva: raios perto=0.823763425541034 ate15=112 total=18260 arquivos=37 falhas=0
+Success
+== D: atualiza sozinho, sem toque (versao 2 -> site)
+Performing Streamed Install
+Success
+Added: br.app.alertadechuva
+    <int name="volume" value="15" />
+    <int name="m_raio" value="0" />
+    versionCode=7 minSdk=26 targetSdk=34
+servico: pid 7002
+          timestamp=2027-01-02 18:37:11.095 pid=6963 realUid=10193 packageUid=10193 definingUid=10193 user=0
+          process=br.app.alertadechuva reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=125 pss=0.00 rss=0.00 description=stop br.app.alertadechuva due to from pid 6990 state=empty trace=null
+          timestamp=2027-01-02 18:37:10.147 pid=6849 realUid=99001 packageUid=10193 definingUid=10134 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
+          timestamp=2027-01-02 18:37:10.145 pid=6819 realUid=10193 packageUid=10193 definingUid=10193 user=0
+          process=br.app.alertadechuva reason=16 (PACKAGE UPDATED) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop br.app.alertadechuva due to installPackageLI state=empty trace=null
+01-02 18:37:07.175   525   555 I am_kill : [0,3556,br.app.alertadechuva,0,stop br.app.alertadechuva due to deletePackageX]
+01-02 18:37:10.144   525   555 I ActivityManager: Killing 6819:br.app.alertadechuva/u0a193 (adj 0): stop br.app.alertadechuva due to installPackageLI
+01-02 18:37:10.145   525   555 I am_kill : [0,6819,br.app.alertadechuva,0,stop br.app.alertadechuva due to installPackageLI]
+01-02 18:37:11.095   525   828 I ActivityManager: Killing 6963:br.app.alertadechuva/u0a193 (adj 200): stop br.app.alertadechuva due to from pid 6990
+01-02 18:37:11.095   525   828 I am_kill : [0,6963,br.app.alertadechuva,200,stop br.app.alertadechuva due to from pid 6990]
+--------- beginning of main
+01-02 18:37:08.640  6819  6819 I AlertaChuva: acao=checar
+01-02 18:37:09.086  6819  6896 I AlertaChuva: versao atual=2 site=7
+01-02 18:37:09.844  6819  6907 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:37:10.113  6819  6896 I AlertaChuva: atualizacao enviada ao Android
+01-02 18:37:10.524  6963  6963 W AlertaChuva: sem localizacao em segundo plano: Starting FGS with type location callerApp=ProcessRecord{f07855c 6963:br.app.alertadechuva/u0a193} targetSDK=34 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_LOCATION] any of the permissions allOf=false [android.permission.ACCESS_COARSE_LOCATION, android.permission.ACCESS_FINE_LOCATION]  and the app must be in the eligible state/exemptions to access the foreground only permission
+01-02 18:37:10.534  6963  6963 I AlertaChuva: acao=checar
+01-02 18:37:10.536  6963  6963 I AlertaChuva: atualizacao status=0 INSTALL_SUCCEEDED: Session installed
+01-02 18:37:11.387  7002  7002 I AlertaChuva: acao=checar
+01-02 18:37:15.621  7002  7044 I AlertaChuva: mapa: alertas.json direto da fonte, 29164 bytes
+01-02 18:37:18.126  7002  7044 I AlertaChuva: mapa: nome.json direto da fonte, 28 bytes
+01-02 18:37:18.519  7002  7042 I AlertaChuva: mapa: alertas.json direto da fonte, 29164 bytes
+01-02 18:37:19.434  7002  7082 I AlertaChuva: localizacao nova por network: false
+01-02 18:37:19.474  7002  7045 I AlertaChuva: mapa: raios.json direto da fonte, 154951 bytes
+01-02 18:37:19.666  7002  7043 I AlertaChuva: mapa: raios.json direto da fonte, 150975 bytes
+01-02 18:37:20.034  7002  7082 I AlertaChuva: localizacao nova por fused: true
+01-02 18:37:20.034  7002  7082 I AlertaChuva: local=-22.8155983,-46.6936
+01-02 18:37:21.488  7002  7082 I AlertaChuva: radar agora=1.007820195622195 antes=1.007820195622195 forte=1.007820195622195 decisao=Chuva forte na sua localização.
+01-02 18:37:21.493  7002  7082 I AlertaChuva: ALERTA modo=3 calado=false Chuva forte na sua localização. fala=[v_tempestade, v_chovendo_forte, v_fique]
+01-02 18:37:21.502  7002  7002 I AlertaChuva: SOM TOCANDO volume=15% nivel=2/7 ganho=0.525
+01-02 18:37:23.395  7002  7082 I AlertaChuva: inmet avisos no local: 3
+01-02 18:37:23.395  7002  7082 I AlertaChuva: fim da checagem: Chuva forte na sua localização.
+01-02 18:37:31.193  7002  7002 I AlertaChuva: SOM COMPLETO
+Success
+== E: atualizacao com confirmacao (instalado pelo navegador)
+Performing Streamed Install
+Success
+Added: br.app.alertadechuva
+/sdcard/u.xml: 1 file pulled, 0 skipped. 19.2 MB/s (11940 bytes in 0.001s)
+toque '"?Update' em 
+    versionCode=7 minSdk=26 targetSdk=34
+          timestamp=2027-01-02 18:38:24.178 pid=7444 realUid=99003 packageUid=10194 definingUid=10134 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
+          timestamp=2027-01-02 18:38:24.174 pid=7409 realUid=10194 packageUid=10194 definingUid=10194 user=0
+          process=br.app.alertadechuva reason=16 (PACKAGE UPDATED) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop br.app.alertadechuva due to installPackageLI state=empty trace=null
+01-02 18:37:11.095   525   828 I am_kill : [0,6963,br.app.alertadechuva,200,stop br.app.alertadechuva due to from pid 6990]
+01-02 18:38:22.103   525   555 I ActivityManager: Killing 7002:br.app.alertadechuva/u0a193 (adj 0): stop br.app.alertadechuva due to deletePackageX
+01-02 18:38:22.103   525   555 I am_kill : [0,7002,br.app.alertadechuva,0,stop br.app.alertadechuva due to deletePackageX]
+01-02 18:38:24.174   525   555 I ActivityManager: Killing 7409:br.app.alertadechuva/u0a194 (adj 0): stop br.app.alertadechuva due to installPackageLI
+01-02 18:38:24.174   525   555 I am_kill : [0,7409,br.app.alertadechuva,0,stop br.app.alertadechuva due to installPackageLI]
+--------- beginning of main
+01-02 18:38:23.361  7409  7409 I AlertaChuva: acao=checar
+01-02 18:38:23.638  7409  7477 I AlertaChuva: versao atual=2 site=7
+01-02 18:38:24.159  7409  7477 I AlertaChuva: atualizacao enviada ao Android
+01-02 18:38:24.598  7537  7537 W AlertaChuva: sem localizacao em segundo plano: Starting FGS with type location callerApp=ProcessRecord{341dc54 7537:br.app.alertadechuva/u0a194} targetSDK=34 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_LOCATION] any of the permissions allOf=false [android.permission.ACCESS_COARSE_LOCATION, android.permission.ACCESS_FINE_LOCATION]  and the app must be in the eligible state/exemptions to access the foreground only permission
+01-02 18:38:24.599  7537  7537 I AlertaChuva: acao=checar
+01-02 18:38:24.601  7537  7537 I AlertaChuva: atualizacao status=0 INSTALL_SUCCEEDED: Session installed
+01-02 18:38:32.603  7537  7554 I AlertaChuva: localizacao nova por network: false
+01-02 18:38:40.605  7537  7554 I AlertaChuva: localizacao nova por fused: false
+01-02 18:39:05.606  7537  7554 I AlertaChuva: localizacao nova por gps: false
+01-02 18:39:05.606  7537  7554 I AlertaChuva: local=-22.815598333333334,-46.6936
+01-02 18:39:07.389  7537  7554 I AlertaChuva: radar agora=1.0078176709580748 antes=1.0078176709580748 forte=1.0078176709580748 decisao=Chuva forte na sua localização.
+01-02 18:39:10.032  7537  7554 I AlertaChuva: raios perto=3.1602357417904576 ate15=34 total=17435 arquivos=35 falhas=0
+01-02 18:39:10.034  7537  7554 I AlertaChuva: ALERTA modo=3 calado=false Chuva forte na sua localização. Raios a 3 km de você. fala=[v_tempestade, v_chovendo_forte, v_raios, v_km_3, v_fique]
+01-02 18:39:10.039  7537  7537 I AlertaChuva: SOM TOCANDO volume=40% nivel=3/7 ganho=0.93333334
+01-02 18:39:11.717  7537  7554 I AlertaChuva: inmet avisos no local: 3
+01-02 18:39:11.718  7537  7554 I AlertaChuva: fim da checagem: Chuva forte na sua localização. ⚡ Raio a 3 km.
+01-02 18:39:23.598  7537  7537 I AlertaChuva: SOM COMPLETO
