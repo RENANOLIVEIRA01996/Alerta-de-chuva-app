@@ -1,0 +1,8 @@
+<resources>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#1F5BE0</item>
+    <item name="android:windowBackground">@color/ceu</item>
+  </style>
+  <color name="ceu">#7FAEDC</color>
+  <color name="icone">#2F7BE8</color>
+</resources>

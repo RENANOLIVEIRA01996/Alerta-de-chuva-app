@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alerta de Chuva</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+:root{--ink:#16233F;--azul:#1F5BE0;--link:#1749BD;--sol:#FFC400;--cz:#5A6784;--linha:#DCE2EC;--topo:28px;--nav:68px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:var(--ink);font:400 16px/1.35 Archivo,sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+.tela{position:absolute;inset:0 0 var(--nav) 0;overflow-y:auto;background:#fff;visibility:hidden}
+.tela.on{visibility:visible}
+.tela::-webkit-scrollbar{display:none}
+h1.t{font-size:28px;line-height:34px;font-weight:750;padding:calc(var(--topo) + 14px) 22px 0}
+h2{font-size:20px;line-height:26px;font-weight:750;margin:26px 0 8px}
+/* agora */
+#agora{background:#7FAEDC}
+#cena{position:sticky;top:0;height:calc(100% - 134px);overflow:hidden;z-index:0}
+#mundo{position:absolute;left:50%;transform-origin:0 0}
+#mundo>*{position:absolute;left:0;top:0;width:100%;height:100%}
+.fundo{opacity:0;transition:opacity 1s}
+.fundo.on{opacity:1}
+#nuvem{transition:opacity .8s,filter .8s;will-change:transform}
+#escuro{position:absolute;inset:0 0 auto 0;height:250px;background:linear-gradient(rgba(18,40,90,.5),rgba(18,40,90,0))}
+#rotulos{font:750 13px Archivo;fill:#fff;stroke:#24432F;stroke-width:3.5;stroke-linejoin:round;paint-order:stroke;text-anchor:middle}
+#titulo{position:absolute;left:22px;right:22px;top:calc(var(--topo) + 10px);color:#fff;display:flex;justify-content:space-between;align-items:flex-start}
+#cidade{font-size:20px;line-height:24px;font-weight:650}
+#grande{margin-top:6px;font-weight:800;font-stretch:85%;white-space:nowrap;letter-spacing:-1.5px;font-size:84px;line-height:76px}
+#grande.palavra{font-size:50px;line-height:54px}
+#grande small{font-size:34px;letter-spacing:0;margin-left:8px}
+#graus{font-size:30px;line-height:30px;font-weight:650}
+#folha{margin-top:-24px;position:relative;z-index:1;background:#fff;border-radius:24px 24px 0 0;padding:18px 22px 30px;min-height:182px}
+#frase{font-size:18px;line-height:23px;font-weight:650}
+.horas{display:flex;overflow-x:auto;margin:12px -22px 0;padding:0 14px}
+.horas::-webkit-scrollbar{display:none}
+.horas>div{flex:0 0 16.66%;min-width:58px;text-align:center;font-size:14px;color:var(--cz)}
+.horas img{width:46px;height:46px;display:block;margin:2px auto}
+.horas b{display:block;font-size:17px;font-weight:700;color:var(--ink)}
+.horas i{font-style:normal;font-weight:600;color:var(--link)}
+.falta{display:flex;width:100%;min-height:56px;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:16px;background:#FFE48A;padding:12px 16px;margin:0 0 12px;font-size:16px;font-weight:650;text-align:left}
+.falta span{color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.barras{display:flex;align-items:flex-end;gap:5px;height:64px;border-bottom:1px solid var(--linha)}
+.barras div{flex:1;background:#9DBBF7;min-height:3px;border-radius:3px 3px 0 0}
+.barras div.m{background:var(--azul)}
+.eixo{display:flex;justify-content:space-between;font-size:14px;color:var(--cz);margin-top:5px}
+.dado{display:flex;justify-content:space-between;align-items:center;min-height:46px;border-top:1px solid var(--linha);font-size:17px}
+.dado b{font-weight:650}
+.nota{font-size:14px;line-height:20px;color:var(--cz);margin-top:14px}
+/* mapa */
+#mapa{overflow:hidden;display:flex;flex-direction:column}
+#mapa h1{font-size:23px;line-height:28px;padding-bottom:12px}
+#leaf{flex:1;min-height:0;background:#EAF0E4}
+#leaf .leaflet-tile-pane .base{filter:saturate(.55) contrast(.92) brightness(1.08)}
+.leaflet-container{font-family:Archivo,sans-serif}
+.controle{background:#fff;padding:12px 22px 10px;border-radius:24px 24px 0 0;margin-top:-24px;z-index:1001;position:relative}
+.linha{display:flex;align-items:center;gap:14px}
+#play{width:46px;height:46px;border:0;border-radius:50%;background:var(--azul);flex:none;display:grid;place-items:center}
+input[type=range]{accent-color:var(--azul);height:40px;margin:0;width:100%;min-width:0}
+#quando{font-size:17px;font-weight:750;white-space:nowrap;min-width:52px;text-align:right}
+.camadas{display:flex;justify-content:space-between;margin-top:2px}
+.camadas label{display:flex;align-items:center;gap:7px;min-height:44px;font-size:15px}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--azul)}
+.eu{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 0 0 2px var(--ink)}
+/* semana */
+.aviso{background:#FFE48A;border-radius:16px;margin:16px 22px 0;padding:14px 16px;font-size:16px;line-height:21px}
+.aviso.grave{background:#FFB27A}
+.aviso summary{list-style:none}
+.aviso summary::-webkit-details-marker{display:none}
+.aviso summary u{white-space:nowrap;text-underline-offset:3px}
+.aviso ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+#dias{margin:18px 22px 24px}
+.dia{display:grid;grid-template-columns:92px 54px 1fr auto;align-items:center;min-height:74px;border-top:1px solid var(--linha)}
+.dia img{width:54px;height:54px;display:block}
+.dia .n{font-size:19px;font-weight:700}
+.dia .p{padding-left:12px;font-size:15px;line-height:19px;font-weight:600;color:var(--cz)}
+.dia .p.m{color:var(--link)}
+.dia .p small{display:block;font-size:14px;font-weight:400;color:var(--cz)}
+.dia .g{font-size:19px;font-weight:700;white-space:nowrap}
+.dia .g span{font-weight:500;color:var(--cz)}
+/* ajustes */
+#corpo{padding:4px 22px 100px}
+.barra{margin-top:12px}
+.barra div{display:flex;justify-content:space-between;align-items:baseline}
+.barra label{font-size:17px;font-weight:550}
+.barra output{font-size:26px;font-weight:800}
+.op{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--linha);font-size:17px;width:100%}
+.op img{width:38px;height:38px}
+.op>span{flex:1;text-align:left}
+.op select,.op input[type=time]{border:0;background:none;color:var(--link);font-weight:650;text-align:right;text-align-last:right;min-height:48px;padding:0;max-width:60%;appearance:none;-webkit-appearance:none}
+input[type=time]::-webkit-calendar-picker-indicator{display:none}
+button.op{background:none;border-width:1px 0 0;border-color:var(--linha);border-style:solid;padding:0}
+button.op b{color:var(--link);font-weight:650}
+#salvar{position:absolute;left:22px;right:22px;bottom:12px;height:56px;border:0;border-radius:16px;background:var(--azul);color:#fff;font-size:20px;font-weight:750}
+#rodape{position:sticky;bottom:0}
+nav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--linha);z-index:5}
+nav button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--cz);font-size:13px;font-weight:500}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--azul);font-weight:700}
+nav [aria-current] svg{stroke-width:2.2}
+#dica{position:absolute;left:22px;right:22px;bottom:calc(var(--nav) + 80px);background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#dica.on{opacity:1}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<section class="tela on" id="agora" aria-label="Agora">
+  <div id="cena">
+    <div id="mundo">
+      <img class="fundo" id="f_limpo" src="limpo.webp" alt=""><img class="fundo" id="f_cinza" alt=""><img class="fundo" id="f_noite" alt=""><img class="fundo" id="f_alerta" alt="">
+      <img id="anel" alt=""><canvas id="chuva"></canvas><img id="nuvem" src="nuvem.webp" alt="" style="opacity:0;width:auto;height:auto">
+      <svg id="rotulos" aria-hidden="true"></svg>
+    </div>
+    <div id="escuro"></div>
+    <div id="titulo"><div><div id="cidade">&nbsp;</div><h1 id="grande" class="palavra" aria-live="polite">Conferindo</h1></div><div id="graus"></div></div>
+  </div>
+  <div id="folha">
+    <div id="faltas"></div>
+    <p id="frase">Olhando o radar da sua região.</p>
+    <div class="horas" id="horas"></div>
+    <h2>Próximas 2 horas</h2>
+    <div class="barras" id="barras" aria-hidden="true"></div><div class="eixo" id="eixo"></div>
+    <p id="duas" style="margin-top:8px"></p>
+    <h2>Agora</h2>
+    <div id="dados"></div>
+    <p class="nota" id="vigia"></p>
+  </div>
+</section>
+<section class="tela" id="mapa" aria-label="Mapa">
+  <h1 class="t" id="mapaT">Mapa da chuva</h1>
+  <div id="leaf"></div>
+  <div class="controle">
+    <div class="linha"><button id="play" aria-label="Pausar a animação"></button><input type="range" id="tempo" aria-label="Horário do radar" min="0" max="0" value="0"><span id="quando"></span></div>
+    <div class="camadas"><label><input type="checkbox" data-l="radar">Chuva</label><label><input type="checkbox" data-l="raios">Raios</label><label><input type="checkbox" data-l="avisos">Avisos</label><label><input type="checkbox" data-l="sat">Satélite</label></div>
+  </div>
+</section>
+<section class="tela" id="semana" aria-label="Semana">
+  <h1 class="t">Próximos 7 dias</h1>
+  <div id="avisos"></div>
+  <div id="dias"></div>
+</section>
+<section class="tela" id="ajustes" aria-label="Ajustes">
+  <h1 class="t">Ajustes</h1>
+  <div id="corpo"></div>
+</section>
+</main>
+<button id="salvar" hidden style="bottom:calc(var(--nav) + 12px);z-index:4">Salvar</button>
+<div id="dica" role="status"></div>
+<nav aria-label="Telas">
+  <button data-t="agora" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.500M6 10v9h12v-9"/></svg>Agora</button>
+  <button data-t="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Mapa</button>
+  <button data-t="semana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7"/></svg>Semana</button>
+  <button data-t="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>Ajustes</button>
+</nav>
+<script src="leaflet.js"></script>
+<script src="cena.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ class Clima {
   static JSONObject json(String u) throws Exception { return new JSONObject(new String(baixar(u), "UTF-8")); }
 
   static final int Z = 7, RAIO = 80;   // zoom maximo do radar; raio de busca em km
-  static class Radar { double agora = 999, antes = 999, forteAgora = 999; int minutos = 20; long hora; }
+  static class Radar { double agora = 999, antes = 999, forteAgora = 999; int direcao; int minutos = 20; long hora; }
 
   /** Cor da escala "Universal Blue": ignora o bege (eco muito fraco) e aceita azul, amarelo, vermelho, rosa. */
   static boolean chuva(int p) {
@@ -43,7 +43,7 @@ class Clima {
     double kmPx = 40075.0 * Math.cos(s) / n;
     int r = (int) Math.ceil(RAIO / kmPx);
     Map<String, Bitmap> tiles = new HashMap<>();
-    List<Double> ds = new ArrayList<>(), df = new ArrayList<>();
+    List<Double> ds = new ArrayList<>(), df = new ArrayList<>(); double menor = 999, graus = 0;
     for (int y = (int) py - r; y <= (int) py + r; y++) for (int x = (int) px - r; x <= (int) px + r; x++) {
       double d = Math.hypot(x + .5 - px, y + .5 - py) * kmPx;
       if (d > RAIO) continue;
@@ -56,9 +56,10 @@ class Clima {
         tiles.put(k, bm);
       }
       int cor = bm.getPixel(Math.floorMod(x, 256), Math.floorMod(y, 256));
-      if (chuva(cor)) ds.add(d); if (forte(cor)) df.add(d);
+      if (chuva(cor)) { ds.add(d); if (d < menor) { menor = d; graus = (Math.toDegrees(Math.atan2(x + .5 - px, py - y - .5)) + 360) % 360; } }
+      if (forte(cor)) df.add(d);
     }
-    return new double[]{quarto(ds), quarto(df)};
+    return new double[]{quarto(ds), quarto(df), graus};
   }
   static double quarto(List<Double> l) { if (l.size() < 4) return 999; Collections.sort(l); return l.get(3); }   // menos de 4 pontos = ruido
 
@@ -70,7 +71,7 @@ class Clima {
     Radar r = new Radar(); r.hora = u.getLong("time") * 1000;
     if (System.currentTimeMillis() - r.hora > 45 * 60000L) throw new IOException("radar atrasado");
     r.minutos = Math.max(10, (int) ((u.getLong("time") - a.getLong("time")) / 60));
-    double[] d = distancia(host + u.getString("path"), lat, lon); r.agora = d[0]; r.forteAgora = d[1];
+    double[] d = distancia(host + u.getString("path"), lat, lon); r.agora = d[0]; r.forteAgora = d[1]; r.direcao = (int) Math.round(d[2]);
     r.antes = distancia(host + a.getString("path"), lat, lon)[0];
     return r;
   }
@@ -90,6 +91,11 @@ class Clima {
   }
   /** Velocidade de aproximacao em km por minuto; 0 se nao esta vindo. */
   static double velocidade(Radar r) { double a = r.antes >= 999 ? 0 : r.antes - r.agora; return a < 4 ? 0 : a / r.minutos; }
+
+  /** Distancia agora: a foto do radar chega alguns minutos atrasada, entao desconta o que a chuva ja andou. */
+  static double corrigir(Radar r, double km, long agoraMs, double ate) {
+    return km >= 999 ? 999 : Math.max(0, km - (r.agora <= ate ? velocidade(r) * Math.max(0, Math.min(12, (agoraMs - r.hora) / 60000.0)) : 0));
+  }
 
   /** Alerta de chuva dentro do limite escolhido (km), ou null. Acima de 10 km, so se ela estiver vindo. */
   static Alerta decidir(Radar r, long agoraMs, double limite) {
